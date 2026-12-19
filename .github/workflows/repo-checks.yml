@@ -55,7 +55,7 @@ jobs:
           ./gitleaks git --redact --no-banner .
       - name: Upload RPK from canonical test run
         if: steps.changes.outputs.heavy == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blueband-map-verified-rpk-${{ github.sha }}
           if-no-files-found: error
