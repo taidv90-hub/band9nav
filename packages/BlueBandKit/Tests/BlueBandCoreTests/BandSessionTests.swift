@@ -124,6 +124,90 @@ final class BandSessionTests: XCTestCase {
         XCTAssertEqual(remainingEvents, [.disconnected])
     }
 
+    func testLaunchApplicationListsAppsThenLaunchesTheInstalledPackageWithItsSha() async throws {
+        let keys = try SessionCrypto.derive(authKey: authKey, phoneNonce: phoneNonce, watchNonce: watchNonce)
+        let transport = try readyTransport()
+        let session = makeSession(central: SessionCentral(), factory: TransportFactory([transport]))
+        try await session.connect(candidate: BandCandidate(id: UUID(), name: "Band 9", rssi: -50), authKey: authKey)
+        _ = try await session.requestProofData()
+
+        let launch = Task { try await session.launchApplication(timeout: .seconds(2)) }
+        await transport.waitForSendCount(6)
+        let firstSent = await transport.sentBodies()
+        let listRequest = try SessionCrypto.cryptCTR(
+            try XCTUnwrap(firstSent.last), key: keys.encryptKey, cipher: SessionAESBlockCipher())
+        XCTAssertEqual(listRequest, ThirdPartyAppCodec.appListRequest.encode())
+
+        await transport.yield(BandTransportMessage(channel: 1, opcode: 1, body: appList([
+            ThirdPartyAppIdentity(packageName: "com.other.app", fingerprint: Data([0x99])),
+            identity
+        ]).encode()))
+        let result = try await launch.value
+
+        XCTAssertEqual(result, .launched)
+        let sent = await transport.sentBodies()
+        XCTAssertEqual(sent.count, 7)
+        let launchCommand = try SessionCrypto.cryptCTR(
+            try XCTUnwrap(sent.last), key: keys.encryptKey, cipher: SessionAESBlockCipher())
+        XCTAssertEqual(launchCommand, ThirdPartyAppCodec.launch(identity: identity).encode())
+        await session.disconnect()
+    }
+
+    func testLaunchApplicationReportsMissingPackageWithoutSendingLaunch() async throws {
+        let transport = try readyTransport()
+        let session = makeSession(central: SessionCentral(), factory: TransportFactory([transport]))
+        try await session.connect(candidate: BandCandidate(id: UUID(), name: "Band 9", rssi: -50), authKey: authKey)
+        _ = try await session.requestProofData()
+
+        let launch = Task { try await session.launchApplication(timeout: .seconds(2)) }
+        await transport.waitForSendCount(6)
+        await transport.yield(BandTransportMessage(channel: 1, opcode: 1, body: appList([
+            ThirdPartyAppIdentity(packageName: "com.other.app", fingerprint: Data([0x99]))
+        ]).encode()))
+
+        let result = try await launch.value
+        XCTAssertEqual(result, .notInstalled)
+        let sendCount = await transport.sentBodies().count
+        XCTAssertEqual(sendCount, 6)
+        await session.disconnect()
+    }
+
+    func testLaunchApplicationGivesUpWhenTheBandDoesNotAnswerTheList() async throws {
+        let transport = try readyTransport()
+        let session = makeSession(central: SessionCentral(), factory: TransportFactory([transport]))
+        try await session.connect(candidate: BandCandidate(id: UUID(), name: "Band 9", rssi: -50), authKey: authKey)
+        _ = try await session.requestProofData()
+
+        let result = try await session.launchApplication(timeout: .milliseconds(50))
+
+        XCTAssertEqual(result, .noAnswer)
+        await session.disconnect()
+    }
+
+    func testLaunchApplicationRequiresAnAuthenticatedSession() async {
+        let session = makeSession(central: SessionCentral(), factory: TransportFactory([]))
+        do {
+            _ = try await session.launchApplication()
+            XCTFail("Expected not connected")
+        } catch {
+            XCTAssertEqual(error as? BandSessionError, .notConnected)
+        }
+    }
+
+    private func appList(_ identities: [ThirdPartyAppIdentity]) -> BandCommand {
+        var list = ProtoWriter()
+        for identity in identities {
+            var entry = ProtoWriter()
+            entry.putString(field: 1, value: identity.packageName)
+            entry.putBytes(field: 2, value: identity.fingerprint)
+            entry.putString(field: 5, value: identity.packageName)
+            list.putBytes(field: 1, value: entry.data)
+        }
+        var rpk = ProtoWriter()
+        rpk.putBytes(field: 1, value: list.data)
+        return BandCommand(type: 20, subtype: 0, bodyField: 22, body: rpk.data)
+    }
+
     private func makeSession(central: SessionCentral, factory: TransportFactory) -> BandSession {
         let cipher = SessionAESBlockCipher()
         return BandSession(
@@ -148,7 +232,7 @@ final class BandSessionTests: XCTestCase {
         )
     }
 
-    private func readyTransport(suspendSendNumber: Int) throws -> SessionTransport {
+    private func readyTransport(suspendSendNumber: Int? = nil) throws -> SessionTransport {
         let keys = try SessionCrypto.derive(authKey: authKey, phoneNonce: phoneNonce, watchNonce: watchNonce)
         let hmac = SessionCrypto.hmacSHA256(message: watchNonce + phoneNonce, key: keys.decryptKey)
         return SessionTransport(
@@ -215,6 +299,7 @@ private actor SessionTransport: BandTransportProtocol {
     private var responses: [[BandTransportMessage]]
     private let suspendSendNumber: Int?
     private var sendCount = 0
+    private var sent: [Data] = []
     private var sendCountWaiters: [(Int, CheckedContinuation<Void, Never>)] = []
     private var suspendedSend: CheckedContinuation<Void, Never>?
     private var isClosed = false
@@ -228,6 +313,7 @@ private actor SessionTransport: BandTransportProtocol {
     func configure() async throws {}
     func send(channel: UInt8, opcode: UInt8, body: Data) async throws {
         sendCount += 1
+        sent.append(body)
         let readyWaiters = sendCountWaiters.filter { sendCount >= $0.0 }
         sendCountWaiters.removeAll { sendCount >= $0.0 }
         readyWaiters.forEach { $0.1.resume() }
@@ -239,6 +325,7 @@ private actor SessionTransport: BandTransportProtocol {
     func incoming() async -> AsyncThrowingStream<BandTransportMessage, Error> { stream }
     func close() async { isClosed = true; continuation.finish() }
     func closed() -> Bool { isClosed }
+    func sentBodies() -> [Data] { sent }
     func yield(_ message: BandTransportMessage) { continuation.yield(message) }
     func finishIncoming(throwing error: Swift.Error? = nil) {
         if let error { continuation.finish(throwing: error) }

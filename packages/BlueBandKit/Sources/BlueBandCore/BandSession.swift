@@ -4,6 +4,16 @@ import BlueBandProtocol
 
 public typealias BandTransportFactory = @Sendable (any BandLink) -> any BandTransportProtocol
 
+/// Outcome of asking the Band to open the paired quick app.
+public enum BandApplicationLaunchResult: Equatable, Sendable {
+    /// The app is installed and the launch command was sent; its 20/6 status request follows.
+    case launched
+    /// The Band answered the app list, but the expected package is not installed.
+    case notInstalled
+    /// The Band did not answer the app list in time.
+    case noAnswer
+}
+
 public actor BandSession {
     private let central: any BandCentralProtocol
     private let authenticator: BandAuthenticator
@@ -18,6 +28,7 @@ public actor BandSession {
     private var receiverTask: Task<Void, Never>?
     private var currentState: SessionState = .idle
     private var performanceObserver: BandPerformanceObserver?
+    private var appListContinuation: AsyncStream<[ThirdPartyAppListEntry]>.Continuation?
 
     public func setPerformanceObserver(_ observer: BandPerformanceObserver?) async {
         performanceObserver = observer
@@ -113,8 +124,57 @@ public actor BandSession {
         return try await interconnect.sendAwaitingAcknowledgement(topic: topic, body: body)
     }
 
+    /// Opens the quick app on the Band, the way the official companion does: list the installed
+    /// apps (20/0) to learn the app's sha, then send 20/4. A Band paired with an iPhone hides
+    /// third-party app icons, so this is the only way to start the app without its launcher.
+    public func launchApplication(timeout: Duration = .seconds(5)) async throws -> BandApplicationLaunchResult {
+        guard let transport, let keys, interconnect != nil else { throw BandSessionError.notConnected }
+        var made: AsyncStream<[ThirdPartyAppListEntry]>.Continuation!
+        let lists = AsyncStream<[ThirdPartyAppListEntry]>(bufferingPolicy: .bufferingNewest(1)) { made = $0 }
+        let continuation: AsyncStream<[ThirdPartyAppListEntry]>.Continuation = made
+        appListContinuation?.finish()
+        appListContinuation = continuation
+        let timer = Task {
+            try? await Task.sleep(for: timeout)
+            continuation.finish()
+        }
+        defer {
+            timer.cancel()
+            continuation.finish()
+        }
+        try await sendEncrypted(ThirdPartyAppCodec.appListRequest, transport: transport, keys: keys)
+        var received: [ThirdPartyAppListEntry]?
+        for await entries in lists {
+            received = entries
+            break
+        }
+        guard let received else { return .noAnswer }
+        guard let app = received.first(where: { $0.identity.packageName == expectedPackage }) else {
+            return .notInstalled
+        }
+        guard self.transport != nil else { throw BandSessionError.notConnected }
+        try await sendEncrypted(ThirdPartyAppCodec.launch(identity: app.identity), transport: transport, keys: keys)
+        return .launched
+    }
+
+    private func receivedAppList(_ entries: [ThirdPartyAppListEntry]) {
+        appListContinuation?.yield(entries)
+        appListContinuation = nil
+    }
+
+    private func sendEncrypted(
+        _ command: BandCommand,
+        transport: any BandTransportProtocol,
+        keys: SessionKeys
+    ) async throws {
+        let encrypted = try SessionCrypto.cryptCTR(command.encode(), key: keys.encryptKey, cipher: cipher)
+        try await transport.send(channel: 1, opcode: 2, body: encrypted)
+    }
+
     public func disconnect() async {
         currentState = .disconnecting
+        appListContinuation?.finish()
+        appListContinuation = nil
         receiverTask?.cancel()
         receiverTask = nil
         await interconnect?.disconnect()
@@ -149,8 +209,14 @@ public actor BandSession {
                     case 2: plaintext = try SessionCrypto.cryptCTR(message.body, key: keys.decryptKey, cipher: cipher)
                     default: continue
                     }
-                    guard let command = try? BandCommand.decode(plaintext), command.type == 20,
-                          let packet = try? ThirdPartyAppCodec.decode(command) else { continue }
+                    guard let command = try? BandCommand.decode(plaintext), command.type == 20 else { continue }
+                    if command.subtype == 0 {
+                        if let entries = try? ThirdPartyAppCodec.decodeAppList(command) {
+                            await self?.receivedAppList(entries)
+                        }
+                        continue
+                    }
+                    guard let packet = try? ThirdPartyAppCodec.decode(command) else { continue }
                     do {
                         try await session.receive(packet)
                         if case .statusRequest = packet { await self?.markApplicationReady() }
@@ -174,6 +240,8 @@ public actor BandSession {
         transport activeTransport: any BandTransportProtocol
     ) async {
         guard interconnect === session else { return }
+        appListContinuation?.finish()
+        appListContinuation = nil
         receiverTask = nil
         interconnect = nil
         transport = nil

@@ -40,6 +40,34 @@ final class ThirdPartyAppCodecTests: XCTestCase {
         )
     }
 
+    func testEncodesAppListRequestExactly() {
+        XCTAssertEqual(ThirdPartyAppCodec.appListRequest.encode(), Data(testHex: "08141000"))
+    }
+
+    func testEncodesLaunchWithListedShaAndWearPackageExactly() {
+        XCTAssertEqual(
+            ThirdPartyAppCodec.launch(identity: identity).encode(),
+            Data(testHex: "08141004b20116" + "3214" + "0a0c0a0464656d6f120401020304" + "120464656d6f")
+        )
+    }
+
+    func testDecodesInstalledAppListWithShaAndNameAndSkipsEntriesWithoutSha() throws {
+        // rpkList{ {id "demo", sha 01020304, unknown3 1, name "Demo"}, {id "other"} }
+        let command = try BandCommand.decode(Data(testHex:
+            "08141000b20121" + "0a1f" + "0a14" + "0a0464656d6f" + "120401020304" + "1801" + "2a0444656d6f"
+            + "0a07" + "0a056f74686572"))
+
+        XCTAssertEqual(
+            try ThirdPartyAppCodec.decodeAppList(command),
+            [ThirdPartyAppListEntry(identity: identity, name: "Demo")]
+        )
+    }
+
+    func testEmptyAppListAnswerHasNoEntriesAndOtherSubtypesAreRejected() throws {
+        XCTAssertEqual(try ThirdPartyAppCodec.decodeAppList(BandCommand(type: 20, subtype: 0)), [])
+        XCTAssertThrowsError(try ThirdPartyAppCodec.decodeAppList(BandCommand(type: 20, subtype: 6)))
+    }
+
     func testRejectsWrongTypeAndMalformedIdentity() throws {
         XCTAssertThrowsError(
             try ThirdPartyAppCodec.decode(BandCommand(type: 2, subtype: 6, bodyField: 22, body: Data()))

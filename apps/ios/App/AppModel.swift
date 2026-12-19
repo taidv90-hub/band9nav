@@ -550,12 +550,54 @@ final class AppModel: ObservableObject {
             sessionState = .waitingForRpk
             rpkState = .waiting
             listenForEvents()
+            await openBandApplication()
         } catch {
             await session.disconnect()
             sessionState = .idle
             rpkState = .locked
             errorMessage = safeMessage(for: error)
         }
+    }
+
+    /// Band 9 fork: a Band paired with an iPhone hides third-party app icons, so the phone opens
+    /// BlueBandMap on the Band itself (20/0 list, then 20/4 launch). The Band then sends the usual
+    /// 20/6 handshake, which moves `rpkState` to `.ready`.
+    @Published private(set) var isOpeningBandApplication = false
+
+    func openBandApplication() async {
+        guard rpkState != .ready, !isOpeningBandApplication,
+              sessionState == .waitingForRpk || sessionState == .applicationReady else { return }
+        isOpeningBandApplication = true
+        defer { isOpeningBandApplication = false }
+        do {
+            switch try await session.launchApplication() {
+            case .launched:
+                performanceTrace.record("band.application.launch")
+            case .notInstalled:
+                errorMessage = "Chưa thấy BlueBandMap trên vòng. Hãy cài band9nav-0.7.0.rpk bằng AstroBox rồi kết nối lại."
+            case .noAnswer:
+                errorMessage = "Vòng chưa trả lời lệnh mở app. Bấm “Mở app trên vòng” để thử lại."
+            }
+        } catch {
+            errorMessage = "Không gửi được lệnh mở app tới vòng."
+        }
+    }
+
+    /// Like G Navigation: starting navigation opens the Band app first when it is not running.
+    func startNavigationOpeningBandApplication() async {
+        guard !isNavigationRunning else { return }
+        if rpkState != .ready {
+            await openBandApplication()
+            let deadline = ContinuousClock.now + .seconds(8)
+            while rpkState != .ready, sessionState != .idle, ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            guard rpkState == .ready else {
+                if errorMessage == nil { errorMessage = "BlueBandMap trên vòng chưa sẵn sàng. Hãy thử lại." }
+                return
+            }
+        }
+        startNavigation()
     }
 
     func disconnect() async {

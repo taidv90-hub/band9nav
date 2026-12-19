@@ -19,7 +19,7 @@ Hai phần phải đi cùng nhau: app iPhone 0.6.0 chỉ làm việc với RPK 0
 2. Cài **AstroBox** từ App Store.
 3. Chép file `release/band9nav-0.7.0.rpk` (nằm cạnh thư mục `band9nav`) sang iPhone bằng iCloud Drive, AirDrop hoặc cáp, lưu vào ứng dụng Tệp.
 4. Trong AstroBox: thêm thiết bị (đăng nhập tài khoản Xiaomi để lấy thiết bị và AuthKey), kết nối band, chọn cài file `.rpk`.
-5. Trên band mở app **BlueBand Map**. Thấy màn hình “ĐANG CHỜ KẾT NỐI…” và dòng “RPK 0.7.0” là Band 9 chấp nhận RPK.
+5. AstroBox báo **Installed successfully** là xong. Trên Band 9 ghép với iPhone, biểu tượng app cài thêm bị ẩn khỏi danh sách ứng dụng, nên đừng tìm nó trên vòng. App iPhone sẽ tự mở BlueBandMap trên vòng khi kết nối (bước 6).
 
 Nếu bước này thất bại thì dừng lại và báo lỗi hiển thị, vì các bước sau phụ thuộc vào nó.
 
@@ -65,9 +65,8 @@ Vẫn có thể nhập tọa độ trực tiếp trong **Cấu hình → Điểm
 ## Bước 6: kết nối và thử
 
 1. **Đóng hẳn Mi Fitness và AstroBox** (band chỉ nhận một phiên tại một thời điểm).
-2. Mở app BlueBand Map trên band.
-3. Trong app iPhone: **Kết nối** → chọn Band 9. Lần đầu app sẽ ghi nhớ dấu vân tay RPK.
-4. Bấm **Bắt đầu điều hướng** và kiểm tra bản đồ trên band.
+2. Trong app iPhone: **Kết nối** → chọn Band 9. App iPhone tự ra lệnh mở BlueBandMap trên vòng. Nếu vòng không mở, bấm **Mở app trên vòng** ở mục RPK trust. Lần đầu app sẽ ghi nhớ dấu vân tay RPK.
+3. Bấm **Bắt đầu điều hướng** và kiểm tra bản đồ trên band. Nếu app trên vòng đã bị đóng, nút này mở lại nó trước.
 
 Ghi lại để chỉnh tiếp:
 
@@ -88,6 +87,7 @@ Ghi lại để chỉnh tiếp:
 - **Tìm kiếm địa điểm**: `packages/BlueBandKit/Sources/BlueBandMapCore/VietmapPlaceSearch.swift` (Vietmap Autocomplete v4 và Place v4), `apps/ios/App/PlaceSearchView.swift`, cùng phần nối trong `AppModel.swift` và `ContentView.swift`.
 - **Nhập AuthKey từ Mi Fitness**: `apps/ios/Adapters/MiFitness/MiFitnessKeyReader.swift` (phỏng theo Freeband, MIT; xem `THIRD_PARTY_NOTICES.md`), nút nhập trong `ConfigView.swift`.
 - Đổi nhãn “Band 10” thành “Band 9” trong app iPhone và màn hình chờ của RPK.
+- **Tự mở app trên vòng** (lệnh 20/0 rồi 20/4, giống ứng dụng chính thức): `BandSession.launchApplication()`, nút “Mở app trên vòng”; xem `docs/adr/0024-phone-launches-band-app.md`.
 - Thêm `.github/workflows/band9-ipa.yml`: dựng IPA chưa ký, không chạy bộ kiểm thử mô phỏng.
 - Kiểm thử đi kèm đã được sửa theo kích thước mới và bổ sung cho các phần thêm vào.
 

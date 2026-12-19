@@ -81,6 +81,14 @@ struct ContentView: View {
             Section("RPK trust") {
                 LabeledContent("Handshake", value: rpkLabel)
                 LabeledContent("Bản Band đã báo", value: model.observedRPK)
+                if model.rpkState != .ready,
+                   model.sessionState == .waitingForRpk || model.sessionState == .applicationReady {
+                    Button(model.isOpeningBandApplication ? "Đang mở app trên vòng…" : "Mở app trên vòng") {
+                        Task { await model.openBandApplication() }
+                    }
+                    .disabled(model.isOpeningBandApplication)
+                    .accessibilityIdentifier("band.launch")
+                }
                 Button("Reset trusted fingerprint", role: .destructive) { Task { await model.resetTrustedRPK() } }
             }
             destinationSection
@@ -172,8 +180,9 @@ struct ContentView: View {
             if navigationIsActive {
                 Button("Dừng điều hướng", role: .destructive) { model.stopNavigation() }
             } else {
-                Button("Bắt đầu điều hướng") { model.startNavigation() }
-                    .disabled(model.rpkState != .ready)
+                Button("Bắt đầu điều hướng") { Task { await model.startNavigationOpeningBandApplication() } }
+                    .disabled(model.rpkState != .ready
+                        && model.sessionState != .waitingForRpk && model.sessionState != .applicationReady)
             }
             performanceControls
             if !model.navigationDebugEntries.isEmpty {
@@ -258,7 +267,7 @@ struct ContentView: View {
     private var rpkLabel: String {
         switch model.rpkState {
         case .locked: "Chưa có phiên"
-        case .waiting: "Chờ mở app trên band"
+        case .waiting: "Đang mở app trên vòng"
         case .ready: "Đã xác thực"
         case let .failed(message): message
         }

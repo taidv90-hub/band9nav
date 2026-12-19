@@ -10,6 +10,18 @@ public struct ThirdPartyAppIdentity: Equatable, Sendable {
     }
 }
 
+/// One entry of the Band's installed quick-app list (Gadgetbridge `Rpk.rpkList`, command 20/0).
+/// `identity.fingerprint` is the entry's `sha`, which the Band also reports in 20/6.
+public struct ThirdPartyAppListEntry: Equatable, Sendable {
+    public let identity: ThirdPartyAppIdentity
+    public let name: String?
+
+    public init(identity: ThirdPartyAppIdentity, name: String?) {
+        self.identity = identity
+        self.name = name
+    }
+}
+
 public enum ThirdPartyAppPacket: Equatable, Sendable {
     case statusRequest(ThirdPartyAppIdentity)
     case wearMessage(identity: ThirdPartyAppIdentity, content: Data)
@@ -43,6 +55,38 @@ public enum ThirdPartyAppCodec {
         default:
             throw Error.unexpectedCommand
         }
+    }
+
+    /// 20/0 with no body: asks the Band for its installed quick apps.
+    public static let appListRequest = BandCommand(type: 20, subtype: 0)
+
+    /// Decodes the 20/0 answer: `Rpk.rpkList(1)` holding repeated `RpkInfoList(1)` entries
+    /// `{id(1), sha(2), name(5)}`. Entries without an id or sha are skipped.
+    public static func decodeAppList(_ command: BandCommand) throws -> [ThirdPartyAppListEntry] {
+        guard command.type == 20, command.subtype == 0 else { throw Error.unexpectedCommand }
+        guard command.bodyField == 22, let body = command.body,
+              let rawList = try ProtoReader(data: body).allFields().firstBytes(field: 1) else { return [] }
+        var entries: [ThirdPartyAppListEntry] = []
+        for case let .bytes(number, rawEntry) in try ProtoReader(data: rawList).allFields() where number == 1 {
+            guard let identity = try? decodeIdentity(rawEntry) else { continue }
+            let nameData = try ProtoReader(data: rawEntry).allFields().firstBytes(field: 5)
+            let name = nameData.flatMap { String(data: $0, encoding: .utf8) }
+            entries.append(ThirdPartyAppListEntry(identity: identity, name: name))
+        }
+        return entries
+    }
+
+    /// 20/4 `Rpk.rpkLaunch(6) = {app(1): {id, sha}, wearPackage(2): id}`: opens the quick app on
+    /// the Band. The Band answers with 20/6 for the app, the same packet the app sends when the
+    /// user opens it by hand. Layout from Gadgetbridge `XiaomiRpkService.buildLaunchCommand`.
+    public static func launch(identity: ThirdPartyAppIdentity) -> BandCommand {
+        var launch = ProtoWriter()
+        launch.putBytes(field: 1, value: encodeIdentity(identity))
+        launch.putString(field: 2, value: identity.packageName)
+
+        var thirdPartyApp = ProtoWriter()
+        thirdPartyApp.putBytes(field: 6, value: launch.data)
+        return BandCommand(type: 20, subtype: 4, bodyField: 22, body: thirdPartyApp.data)
     }
 
     public static func status(identity: ThirdPartyAppIdentity, connected: Bool) -> BandCommand {
