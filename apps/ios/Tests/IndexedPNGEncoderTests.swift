@@ -23,8 +23,8 @@ final class IndexedPNGEncoderTests: XCTestCase {
         XCTAssertLessThanOrEqual(png.count, RenderProtocol.maximumPayloadBytes)
         let source = try XCTUnwrap(CGImageSourceCreateWithData(png as CFData, nil))
         let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
-        XCTAssertEqual(image.width, 212)
-        XCTAssertEqual(image.height, 520)
+        XCTAssertEqual(image.width, 192)
+        XCTAssertEqual(image.height, 490)
     }
 
     func testReportedRouteGeometryStaysWithinTheHardwareBudget() throws {
@@ -45,7 +45,7 @@ final class IndexedPNGEncoderTests: XCTestCase {
         XCTAssertLessThanOrEqual(png.count, RenderProtocol.maximumPayloadBytes)
         let source = try XCTUnwrap(CGImageSourceCreateWithData(png as CFData, nil))
         let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
-        XCTAssertEqual(image.width, 212)
-        XCTAssertEqual(image.height, 520)
+        XCTAssertEqual(image.width, 192)
+        XCTAssertEqual(image.height, 490)
     }
 }

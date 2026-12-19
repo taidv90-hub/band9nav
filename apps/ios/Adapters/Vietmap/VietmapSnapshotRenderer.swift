@@ -77,12 +77,12 @@ struct VietmapSnapshotConfiguration: Equatable, Sendable {
             zoom = fixed
         }
         let size = CGSize(width: RenderProtocol.viewportWidth, height: RenderProtocol.viewportHeight)
-        let overlayInsets = EdgeInsets(top: 144, left: 14, bottom: 12, right: 14)
+        let overlayInsets = EdgeInsets(top: 150, left: 14, bottom: 12, right: 14)
         let desiredPoint = CGPoint(
             x: min(size.width - overlayInsets.right, max(overlayInsets.left, size.width / 2)),
             y: min(size.height - overlayInsets.bottom, max(overlayInsets.top, size.height * 0.72))
         )
-        let mask = BandDisplaySafeMask.smartBand10PhotoEstimate
+        let mask = BandDisplaySafeMask.current
         var localConfiguration: Self?
         while zoom >= 10 {
             let center = cameraCenter(

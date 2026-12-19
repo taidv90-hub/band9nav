@@ -17,8 +17,8 @@ final class AppModelPickerTests: XCTestCase {
         let model = makeModel(central: PickerCentral(), authMode: .missing,
             navigationConfigured: true, routeTransport: ShortAutomaticRouteTransport(), sender: sender,
             render: { request in
-                let context = try XCTUnwrap(CGContext(data: nil, width: 424, height: 1040, bitsPerComponent: 8,
-                    bytesPerRow: 1696, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                let context = try XCTUnwrap(CGContext(data: nil, width: 384, height: 980, bitsPerComponent: 8,
+                    bytesPerRow: 1536, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
                 let config = try VietmapSnapshotConfiguration.make(request)
                 return VietmapSnapshotOutput(image: try XCTUnwrap(context.makeImage()), retainedFillLayers: 0,
                     retainedLineLayers: 0, retainedSymbolLayers: 0, zoom: config.zoom, styleLoadMilliseconds: 0,
@@ -65,8 +65,8 @@ final class AppModelPickerTests: XCTestCase {
         let model = makeModel(central: PickerCentral(), authMode: .missing,
             navigationConfigured: true, routeTransport: ShortAutomaticRouteTransport(), sender: sender,
             render: { request in
-                let context = try XCTUnwrap(CGContext(data: nil, width: 424, height: 1040, bitsPerComponent: 8,
-                    bytesPerRow: 1696, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                let context = try XCTUnwrap(CGContext(data: nil, width: 384, height: 980, bitsPerComponent: 8,
+                    bytesPerRow: 1536, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
                 let config = try VietmapSnapshotConfiguration.make(request)
                 return VietmapSnapshotOutput(image: try XCTUnwrap(context.makeImage()), retainedFillLayers: 0,
                     retainedLineLayers: 0, retainedSymbolLayers: 0, zoom: config.zoom, styleLoadMilliseconds: 0,
@@ -99,8 +99,8 @@ final class AppModelPickerTests: XCTestCase {
         let model = makeModel(central: PickerCentral(), authMode: .missing,
             navigationConfigured: true, routeTransport: ShortAutomaticRouteTransport(), sender: sender,
             render: { request in
-                let context = try XCTUnwrap(CGContext(data: nil, width: 424, height: 1040, bitsPerComponent: 8,
-                    bytesPerRow: 424 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                let context = try XCTUnwrap(CGContext(data: nil, width: 384, height: 980, bitsPerComponent: 8,
+                    bytesPerRow: 384 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
                 let config = try VietmapSnapshotConfiguration.make(request)
                 return VietmapSnapshotOutput(image: try XCTUnwrap(context.makeImage()), retainedFillLayers: 0, retainedLineLayers: 0,
                     retainedSymbolLayers: 0, zoom: config.zoom, styleLoadMilliseconds: 0, snapshotMilliseconds: 0,
@@ -249,8 +249,8 @@ final class AppModelPickerTests: XCTestCase {
         let model = makeModel(central: PickerCentral(), authMode: .missing,
             navigationConfigured: true, routeTransport: ShortAutomaticRouteTransport(), sender: sender,
             render: { request in
-                let context = try XCTUnwrap(CGContext(data: nil, width: 424, height: 1040, bitsPerComponent: 8,
-                    bytesPerRow: 424 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                let context = try XCTUnwrap(CGContext(data: nil, width: 384, height: 980, bitsPerComponent: 8,
+                    bytesPerRow: 384 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
                 let config = try VietmapSnapshotConfiguration.make(request)
                 return VietmapSnapshotOutput(image: try XCTUnwrap(context.makeImage()), retainedFillLayers: 0, retainedLineLayers: 0,
                     retainedSymbolLayers: 0, zoom: config.zoom, styleLoadMilliseconds: 0, snapshotMilliseconds: 0,
@@ -280,7 +280,7 @@ final class AppModelPickerTests: XCTestCase {
         let resource = try XCTUnwrap(requests.first { $0["transport"] == nil }?["request"])
         let transport = try XCTUnwrap(requests.first { $0["transport"] == .bool(true) }?["request"])
         model.consume(.received(.message(id: UUID().uuidString, source: .band, topic: "diagnostics.report", body: [
-            "request": resource, "rpk": .number(39), "versionName": .string("0.6.24"), "perfVersion": .number(1),
+            "request": resource, "rpk": .number(40), "versionName": .string("0.7.0"), "perfVersion": .number(1),
             "perf": .object(["v": .number(1), "clockValid": .bool(true), "files": .number(0), "nodes": .number(0), "pendingDeletes": .number(0)])])))
         let native: [String: JSONValue] = ["v": .number(1), "clockValid": .bool(true), "saturated": .bool(false),
             "attempted": .number(2), "succeeded": .number(1), "failed": .number(0), "pending": .number(1),
@@ -312,8 +312,8 @@ final class AppModelPickerTests: XCTestCase {
             render: { request in
                 renders += 1
                 if renders == 2 { await gate.pause() }
-                let context = try XCTUnwrap(CGContext(data: nil, width: 424, height: 1040, bitsPerComponent: 8,
-                    bytesPerRow: 424 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                let context = try XCTUnwrap(CGContext(data: nil, width: 384, height: 980, bitsPerComponent: 8,
+                    bytesPerRow: 384 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
                 let config = try VietmapSnapshotConfiguration.make(request)
                 return VietmapSnapshotOutput(image: try XCTUnwrap(context.makeImage()), retainedFillLayers: 0, retainedLineLayers: 0,
                     retainedSymbolLayers: 0, zoom: config.zoom, styleLoadMilliseconds: 0, snapshotMilliseconds: 0,
@@ -407,7 +407,7 @@ final class AppModelPickerTests: XCTestCase {
         let resourceID = try XCTUnwrap(requests.first { $0["transport"] == nil }?["request"])
         let transportID = try XCTUnwrap(requests.first { $0["transport"] == .bool(true) }?["request"])
         model.consume(.received(.message(id: "resource-good", source: .band, topic: "diagnostics.report", body: [
-            "request": resourceID, "rpk": .number(39), "versionName": .string("0.6.24"), "perfVersion": .number(1),
+            "request": resourceID, "rpk": .number(40), "versionName": .string("0.7.0"), "perfVersion": .number(1),
             "perf": .object(["v": .number(1), "clockValid": .bool(true), "files": .number(0), "nodes": .number(0), "pendingDeletes": .number(0)])])))
         let native: [String: JSONValue] = ["v": .number(1), "clockValid": .bool(true), "saturated": .bool(false),
             "attempted": .number(2), "succeeded": .number(1), "failed": .number(0), "pending": .number(1),
@@ -492,8 +492,8 @@ final class AppModelPickerTests: XCTestCase {
         let sender = WindowedRouteCardSession(streaming: true)
         let model = makeModel(central: PickerCentral(), authMode: .missing, location: location, navigationConfigured: true,
             routeTransport: ReplayRouteTransport(), sender: sender, render: { request in
-                let context = CGContext(data: nil, width: 424, height: 1040, bitsPerComponent: 8,
-                    bytesPerRow: 424 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                let context = CGContext(data: nil, width: 384, height: 980, bitsPerComponent: 8,
+                    bytesPerRow: 384 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
                 let config = try VietmapSnapshotConfiguration.make(request)
                 return VietmapSnapshotOutput(image: context.makeImage()!, retainedFillLayers: 0, retainedLineLayers: 0,
                     retainedSymbolLayers: 0, zoom: config.zoom, styleLoadMilliseconds: 0, snapshotMilliseconds: 0,
@@ -576,11 +576,11 @@ final class AppModelPickerTests: XCTestCase {
             let renderer = ImageRenderer(content: CorridorPreviewView(viewport: viewport, images: images))
             renderer.scale = 1
             let image = try XCTUnwrap(renderer.uiImage)
-            XCTAssertEqual(image.size, CGSize(width: 212, height: 520))
+            XCTAssertEqual(image.size, CGSize(width: 192, height: 490))
             let attachment = XCTAttachment(image: image)
             attachment.name = "phone-tiles-\(x)-\(y)"; attachment.lifetime = .keepAlways
             add(attachment)
-            for (px, py) in [(0, 0), (17, 9), (128, 128), (106, 374), (211, 519)] {
+            for (px, py) in [(0, 0), (17, 9), (128, 128), (96, 353), (191, 489)] {
                 let column = Int(floor(Double(px - x) / 128)), row = Int(floor(Double(py - y) / 128))
                 let expected = [(column + 2) * 40, (row + 2) * 25, py - y - row * 128, 255]
                 let pixel = try XCTUnwrap(image.cgImage?.cropping(to: CGRect(x: px, y: py, width: 1, height: 1)))
@@ -606,8 +606,8 @@ final class AppModelPickerTests: XCTestCase {
         let model = makeModel(central: PickerCentral(), authMode: .missing, location: location, navigationConfigured: true,
             routeTransport: ReplayRouteTransport(), sender: sender, render: { request in
                 fullFrames += 1
-                let context = CGContext(data: nil, width: 424, height: 1040, bitsPerComponent: 8,
-                    bytesPerRow: 424 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                let context = CGContext(data: nil, width: 384, height: 980, bitsPerComponent: 8,
+                    bytesPerRow: 384 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
                 let config = try VietmapSnapshotConfiguration.make(request)
                 return VietmapSnapshotOutput(image: context.makeImage()!, retainedFillLayers: 0, retainedLineLayers: 0,
                     retainedSymbolLayers: 0, zoom: config.zoom, styleLoadMilliseconds: 0, snapshotMilliseconds: 0,
@@ -624,7 +624,7 @@ final class AppModelPickerTests: XCTestCase {
         }
         location.locationManager(manager, didUpdateLocations: [fix(0)])
         await waitUntil { model.navigationDebugEntries.contains { $0.stage == "map.stream.displayed" } }
-        await waitUntil { await sender.cellKeys.count >= 12 }
+        await waitUntil { await sender.cellKeys.count >= 10 }
         await waitUntil { model.routePreviewTiles != nil }
         let initialPreview = model.routePreviewTiles
         XCTAssertEqual(initialPreview?.viewport, try CorridorViewport(x: 0, y: 0))
@@ -646,7 +646,7 @@ final class AppModelPickerTests: XCTestCase {
         }
         await sender.releaseViewAcknowledgements()
         await cellProbe.resume()
-        await waitUntil { await sender.cellKeys.count >= 14 }
+        await waitUntil { await sender.cellKeys.count >= 12 }
         let additionalRenders = await cellProbe.count - initialRenders
         XCTAssertLessThanOrEqual(additionalRenders, 5, "reuse unchanged base/route cells, render only changed path plus entering margin")
         XCTAssertEqual(fullFrames, 1, "movement must translate the cached map, not render another full frame")
@@ -717,8 +717,8 @@ final class AppModelPickerTests: XCTestCase {
         let model = makeModel(central: PickerCentral(), authMode: .missing, location: location, navigationConfigured: true,
             routeTransport: routeTransport, sender: sender, render: { request in
                 requests.append(request)
-                let context = CGContext(data: nil, width: 424, height: 1040, bitsPerComponent: 8,
-                    bytesPerRow: 424 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                let context = CGContext(data: nil, width: 384, height: 980, bitsPerComponent: 8,
+                    bytesPerRow: 384 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
                 let config = try VietmapSnapshotConfiguration.make(request)
                 return VietmapSnapshotOutput(image: context.makeImage()!, retainedFillLayers: 0, retainedLineLayers: 0,
                     retainedSymbolLayers: 0, zoom: config.zoom, styleLoadMilliseconds: 0, snapshotMilliseconds: 0,
@@ -788,8 +788,8 @@ final class AppModelPickerTests: XCTestCase {
             routeTransport: ReplayRouteTransport(), sender: sender, render: { request in
                 requests.append(request)
                 if requests.count == 2 { resumed.fulfill() }
-                let context = CGContext(data: nil, width: 424, height: 1040, bitsPerComponent: 8,
-                    bytesPerRow: 424 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                let context = CGContext(data: nil, width: 384, height: 980, bitsPerComponent: 8,
+                    bytesPerRow: 384 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
                 let config = try VietmapSnapshotConfiguration.make(request)
                 return VietmapSnapshotOutput(image: context.makeImage()!, retainedFillLayers: 0, retainedLineLayers: 0,
                     retainedSymbolLayers: 0, zoom: config.zoom, styleLoadMilliseconds: 0, snapshotMilliseconds: 0,
@@ -831,8 +831,8 @@ final class AppModelPickerTests: XCTestCase {
                 requests.append(request)
                 if requests.count == 1 { try await Task.sleep(for: .milliseconds(200)) }
                 if requests.count == 2 { renderedTwice.fulfill() }
-                let context = CGContext(data: nil, width: 424, height: 1040, bitsPerComponent: 8,
-                                        bytesPerRow: 424 * 4, space: CGColorSpaceCreateDeviceRGB(),
+                let context = CGContext(data: nil, width: 384, height: 980, bitsPerComponent: 8,
+                                        bytesPerRow: 384 * 4, space: CGColorSpaceCreateDeviceRGB(),
                                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
                 let configuration = try VietmapSnapshotConfiguration.make(request)
                 return VietmapSnapshotOutput(image: context.makeImage()!, retainedFillLayers: 0,
@@ -885,8 +885,8 @@ final class AppModelPickerTests: XCTestCase {
         for request in requests {
             let config = try VietmapSnapshotConfiguration.make(request)
             let marker = config.point(for: request.matchedPosition)
-            XCTAssertEqual(marker.x, 106, accuracy: 0.5)
-            XCTAssertEqual(marker.y, 374, accuracy: 0.5)
+            XCTAssertEqual(marker.x, 96, accuracy: 0.5)
+            XCTAssertEqual(marker.y, 353, accuracy: 0.5)
         }
         model.stopNavigation()
     }
@@ -902,8 +902,8 @@ final class AppModelPickerTests: XCTestCase {
                 attempts += 1
                 if attempts == 1 { throw CancellationError() }
                 retry.fulfill()
-                let context = CGContext(data: nil, width: 424, height: 1040, bitsPerComponent: 8,
-                    bytesPerRow: 424 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                let context = CGContext(data: nil, width: 384, height: 980, bitsPerComponent: 8,
+                    bytesPerRow: 384 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
                 let config = try VietmapSnapshotConfiguration.make(request)
                 return VietmapSnapshotOutput(image: context.makeImage()!, retainedFillLayers: 0, retainedLineLayers: 0,
                     retainedSymbolLayers: 0, zoom: config.zoom, styleLoadMilliseconds: 0, snapshotMilliseconds: 0,
@@ -952,8 +952,8 @@ final class AppModelPickerTests: XCTestCase {
         let model = makeModel(central: PickerCentral(), authMode: .missing, location: location, navigationConfigured: true,
             routeTransport: ReplayRouteTransport(), sender: sender, render: { request in
                 renders += 1
-                let context = CGContext(data: nil, width: 424, height: 1040, bitsPerComponent: 8,
-                    bytesPerRow: 424 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                let context = CGContext(data: nil, width: 384, height: 980, bitsPerComponent: 8,
+                    bytesPerRow: 384 * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
                 let config = try VietmapSnapshotConfiguration.make(request)
                 return VietmapSnapshotOutput(image: context.makeImage()!, retainedFillLayers: 0, retainedLineLayers: 0,
                     retainedSymbolLayers: 0, zoom: config.zoom, styleLoadMilliseconds: 0, snapshotMilliseconds: 0,
@@ -996,7 +996,7 @@ final class AppModelPickerTests: XCTestCase {
     }
 
     func testNavigationMarkerIsFixedAtTheLowerCenter() {
-        XCTAssertEqual(AppModel.fixedNavigationMarker, ScreenPoint(x: 106, y: 374))
+        XCTAssertEqual(AppModel.fixedNavigationMarker, ScreenPoint(x: 96, y: 353))
     }
 
     func testHeadingBucketRoundsCompassCourseIntoEightResources() {
@@ -1075,6 +1075,70 @@ final class AppModelPickerTests: XCTestCase {
         XCTAssertEqual(model.sessionState, .idle)
     }
 
+    // MARK: - Band 9 fork: destination search
+
+    func testPlaceSearchDebouncesTypingAndSavesThePickedPlaceAsDestination() async throws {
+        let transport = PlaceSearchTransport()
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "place-search-" + UUID().uuidString))
+        let model = makeModel(central: PickerCentral(), authMode: .missing, navigationConfigured: true,
+            placeTransport: transport, defaults: defaults)
+        XCTAssertNil(model.destinationLabel)
+        for text in ["ch", "cho", "cho ben thanh"] {
+            model.placeQuery = text
+            model.placeQueryChanged()
+        }
+        XCTAssertTrue(model.isSearchingPlaces)
+        await waitUntil { model.placeSuggestions.count == 1 }
+        let lookups = await transport.count(path: "/api/autocomplete/v4")
+        XCTAssertEqual(lookups, 1, "typing must be debounced into one provider request")
+        XCTAssertFalse(model.isSearchingPlaces)
+        let suggestion = try XCTUnwrap(model.placeSuggestions.first)
+        XCTAssertEqual(suggestion.display, "Chợ Bến Thành, Phường Bến Thành")
+
+        let saved = await model.selectPlace(suggestion)
+
+        XCTAssertTrue(saved)
+        XCTAssertEqual(model.destinationLatitudeInput, "10.772500")
+        XCTAssertEqual(model.destinationLongitudeInput, "106.698000")
+        XCTAssertEqual(model.destinationLabel, "Chợ Bến Thành, Phường Bến Thành")
+        XCTAssertEqual(defaults.string(forKey: "destinationLatitude"), "10.772500")
+        XCTAssertEqual(defaults.string(forKey: "destinationName"), "Chợ Bến Thành, Phường Bến Thành")
+        XCTAssertTrue(model.placeSuggestions.isEmpty)
+        XCTAssertNil(model.resolvingPlaceID)
+        let details = await transport.count(path: "/api/place/v4")
+        XCTAssertEqual(details, 1, "coordinates are fetched once, for the picked suggestion only")
+        // Hand-edited coordinates no longer belong to the picked place.
+        model.destinationLatitudeInput = "10.5"
+        XCTAssertEqual(model.destinationLabel, "10.5, 106.698000")
+    }
+
+    func testPlaceSearchWithoutServiceKeyAsksForConfigurationAndSendsNothing() async throws {
+        let transport = PlaceSearchTransport()
+        let model = makeModel(central: PickerCentral(), authMode: .missing, placeTransport: transport)
+        model.placeQuery = "cho ben thanh"
+        model.placeQueryChanged()
+        XCTAssertEqual(model.placeSearchMessage, "Hãy lưu Vietmap Service/API key trong Cấu hình trước khi tìm.")
+        XCTAssertFalse(model.isSearchingPlaces)
+        try await Task.sleep(for: .milliseconds(400))
+        let lookups = await transport.count(path: "/api/autocomplete/v4")
+        XCTAssertEqual(lookups, 0)
+    }
+
+    func testPlaceSearchExplainsQuotaOrWrongKeyAndClearsOnShortText() async throws {
+        let transport = PlaceSearchTransport(status: 423)
+        let model = makeModel(central: PickerCentral(), authMode: .missing, navigationConfigured: true,
+            placeTransport: transport)
+        model.placeQuery = "cho ben thanh"
+        model.placeQueryChanged()
+        await waitUntil { model.placeSearchMessage != nil }
+        XCTAssertTrue(model.placeSearchMessage?.contains("423") == true)
+        XCTAssertTrue(model.placeSuggestions.isEmpty)
+        XCTAssertFalse(model.isSearchingPlaces)
+        model.placeQuery = "c"
+        model.placeQueryChanged()
+        XCTAssertNil(model.placeSearchMessage)
+    }
+
     private var candidate: BandCandidate {
         BandCandidate(
             id: UUID(uuidString: "70000000-0000-0000-0000-000000000000")!,
@@ -1089,6 +1153,8 @@ final class AppModelPickerTests: XCTestCase {
         location: ForegroundLocationClient? = nil,
         navigationConfigured: Bool = false,
         routeTransport: (any MapHTTPTransport)? = nil,
+        placeTransport: (any MapHTTPTransport)? = nil,
+        defaults: UserDefaults = .standard,
         sender: (any RouteCardSessionSending)? = nil,
         render: (@MainActor (VietmapSnapshotRequest) async throws -> VietmapSnapshotOutput)? = nil,
         cellRender: @escaping @Sendable (VietmapSnapshotRequest, VietmapSnapshotConfiguration, CorridorCell) async throws -> Data = { _, _, _ in Data() },
@@ -1111,11 +1177,13 @@ final class AppModelPickerTests: XCTestCase {
             central: central,
             session: session,
             routeClient: VietmapRouteClient(transport: routeTransport ?? transport),
+            placeClient: placeTransport.map { VietmapPlaceClient(transport: $0) },
             snapshotRenderer: VietmapSnapshotRenderer(),
             locationClient: location ?? ForegroundLocationClient(),
             routeCardSession: sender,
             snapshotRender: render,
             cellRender: cellRender,
+            defaults: defaults,
             scanDuration: .seconds(3_600),
             performanceTrace: PerformanceTraceRecorder(directory: FileManager.default.temporaryDirectory
                 .appendingPathComponent("trace-tests-" + UUID().uuidString)),
@@ -1292,6 +1360,25 @@ private actor PickerCentral: BandCentralProtocol {
 
 private enum PickerCentralError: Swift.Error {
     case unexpectedConnect
+}
+
+/// Hand-written Autocomplete v4 / Place v4 replies in the documented shape; not a provider capture.
+private actor PlaceSearchTransport: MapHTTPTransport {
+    private let status: Int
+    private var paths: [String] = []
+
+    init(status: Int = 200) { self.status = status }
+
+    func count(path: String) -> Int { paths.filter { $0 == path }.count }
+
+    func execute(_ request: MapHTTPRequest) async throws -> MapHTTPResponse {
+        paths.append(request.url.path)
+        let body = status != 200 ? "Your request is limited"
+            : request.url.path == "/api/place/v4"
+            ? #"{"display":"Chợ Bến Thành,Phường Bến Thành","name":"Chợ Bến Thành","lat":10.7725,"lng":106.698}"#
+            : #"[{"ref_id":"auto:AAA","name":"Chợ Bến Thành","address":"Phường Bến Thành","display":"Chợ Bến Thành,Phường Bến Thành"}]"#
+        return MapHTTPResponse(statusCode: status, headers: ["Content-Type": "application/json"], body: Data(body.utf8))
+    }
 }
 
 private struct ReplayRouteTransport: MapHTTPTransport {

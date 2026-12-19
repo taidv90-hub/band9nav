@@ -35,7 +35,7 @@ function envelope(id, topic, body) {
 function prepare(overrides = {}) {
   return {
     runId: RUN, sceneId: SCENE, renderer: "raster", format: "image/png",
-    formatVersion: 1, width: 212, height: 520, bytes: BYTES.length,
+    formatVersion: 1, width: 192, height: 490, bytes: BYTES.length,
     sha256: DIGEST, primitives: 0, ...overrides
   }
 }
@@ -43,8 +43,8 @@ function prepare(overrides = {}) {
 function preview(overrides = {}) {
   return {
     maneuver: "right", distanceM: 88, street: "Chu Huy Man",
-    x: 106, y: 374, heading: 2,
-    destinationMode: "visible", destinationX: 106, destinationY: 120,
+    x: 96, y: 353, heading: 2,
+    destinationMode: "visible", destinationX: 96, destinationY: 120,
     ...overrides
   }
 }
@@ -52,14 +52,14 @@ function preview(overrides = {}) {
 function begin(overrides = {}) {
   return {
     asset: ASSET, run: RUN, scene: SCENE, renderer: "raster", format: "image/png",
-    mime: "image/png", formatVersion: 1, width: 212, height: 520,
+    mime: "image/png", formatVersion: 1, width: 192, height: 490,
     bytes: BYTES.length, sha256: DIGEST, primitives: 0, ...overrides
   }
 }
 
 function navigation(overrides = {}) {
   return {
-    scene: SCENE, seq: 1, x: 106, y: 320, heading: 0,
+    scene: SCENE, seq: 1, x: 96, y: 320, heading: 0,
     maneuver: "straight", distanceM: 100, street: "Road", status: "navigating",
     destinationMode: "hidden", destinationX: 0, destinationY: 0,
     ...overrides
@@ -262,7 +262,7 @@ test("repeated native completions cannot refresh their own image list or flood d
     }
     assert.equal(page.streamImages, displayed, "a callback cannot trigger another reactive image refresh")
     assert.equal(sent.length, before, "duplicate native callbacks have no transport side effects")
-    assert.equal(sent.filter(message => message.topic === "map.cell.decoded").length, 10)
+    assert.equal(sent.filter(message => message.topic === "map.cell.decoded").length, 8)
   } finally { page.onDestroy() }
 })
 
@@ -274,7 +274,7 @@ test("cached remount reports a new decode while ignoring callbacks from the old 
     page.receiveMessage({ data: envelope("view", "map.stream.view", { epoch: "e1", seq: 1, x: 0, y: 0 }) })
     for (const key of corridorMap.cells(0, 0)) streamCell(page, key)
     for (const item of page.streamImages.slice()) page.streamImageComplete(item.key, item.uri, item.token)
-    const oldMount = page.streamImages.find(item => item.key === "0:4")
+    const oldMount = page.streamImages.find(item => item.key === "0:3")
     page.receiveMessage({ data: envelope("move", "map.stream.view", { epoch: "e1", seq: 2, x: 0, y: 128 }) })
     for (const key of corridorMap.cells(0, 128).filter(key => !page.streamState.has(key))) streamCell(page, key)
     for (const item of page.streamImages.slice()) page.streamImageComplete(item.key, item.uri, item.token)
@@ -295,7 +295,7 @@ test("cached remount reports a new decode while ignoring callbacks from the old 
     for (const item of page.streamImages.slice()) page.streamImageComplete(item.key, item.uri, item.token)
     assert.equal(page.streamState.position.seq, 3)
     assert.equal(file.writes.length, writes, "returning to cached cells needs decode, not another transfer")
-    assert.equal(sent.filter(message => message.topic === "map.cell.decoded" && message.body.cell === "0:4").length, 2)
+    assert.equal(sent.filter(message => message.topic === "map.cell.decoded" && message.body.cell === "0:3").length, 2)
   } finally { page.onDestroy() }
 })
 
@@ -336,17 +336,17 @@ test("windowed cell transfers populate a moving viewport without replacing the f
     // Files may arrive before the position message; admission/cache bounds must
     // protect the old frame without making payload progress wait on view ACKs.
     for (const key of corridorMap.cells(0, 0)) streamCell(page, key)
-    assert.equal(sent.filter(m => m.topic === "map.cell.result" && m.body.status === "accepted").length, 10)
-    assert.equal(sent.filter(m => m.topic === "map.cell.result" && m.body.status === "stored").length, 10)
+    assert.equal(sent.filter(m => m.topic === "map.cell.result" && m.body.status === "accepted").length, 8)
+    assert.equal(sent.filter(m => m.topic === "map.cell.result" && m.body.status === "stored").length, 8)
     for (const result of sent.filter(m => m.topic === "map.cell.result" && m.body.status === "stored")) {
       assert.equal(result.body.request, `ce-${result.body.cell}`, "stored replies bind to the exact end command")
     }
     assert.equal(page.streamVisible, false, "write completion alone must not hide the full map")
     page.receiveMessage({ data: envelope("view1-retry", "map.stream.view", { epoch: "e1", seq: 1, x: 0, y: 0 }) })
-    assert.equal(page.streamImages.length, 10)
+    assert.equal(page.streamImages.length, 8)
     const state = sent.filter(m => m.topic === "map.stream.state").at(-1)
-    assert.equal(state.body.perf.nodes, 10)
-    assert.equal(state.body.perf.files, 10)
+    assert.equal(state.body.perf.nodes, 8)
+    assert.equal(state.body.perf.files, 8)
     assert.equal(state.body.perf.nativeMemory, null)
     assert.equal(page.perfFrame, "f456789", "staging must not advance the visible sequence label")
     assert.equal(page.perfVisual, false, "the filming overlay stays off in production")
@@ -356,14 +356,14 @@ test("windowed cell transfers populate a moving viewport without replacing the f
     const writes = file.writes.length
     const priorDestination = page.navDestinationStyle
     const view2 = { epoch: "e1", seq: 2, x: 0, y: 4,
-      destinationMode: "visible", destinationX: 106, destinationY: 290 }
+      destinationMode: "visible", destinationX: 96, destinationY: 290 }
     page.receiveMessage({ data: envelope("view2", "map.stream.view", view2) })
     assert.equal(page.navDestinationStyle, priorDestination, "destination must wait for matching coverage")
     for (const key of corridorMap.cells(0, 4).filter(key => !page.streamState.has(key))) streamCell(page, key)
     page.receiveMessage({ data: envelope("view2-retry", "map.stream.view", view2) })
     for (const item of page.streamImages.slice()) page.streamImageComplete(item.key, item.uri, item.token)
     assert.equal(page.streamState.position.y, 4)
-    assert.equal(page.navDestinationStyle, "left:92px;top:273px;")
+    assert.equal(page.navDestinationStyle, "left:82px;top:273px;")
     assert.equal(file.writes.length - writes, 2, "only the entering row is transferred")
     page.receiveMessage({ data: envelope("view3", "map.stream.view", { epoch: "e1", seq: 3, x: 0, y: 8 }) })
     assert.equal(page.streamState.position.y, 8)
@@ -398,12 +398,12 @@ test("changed cell content retires old pixels only after native decode", async (
     const replacement = page.streamImages.find(item => item.key === "0:0" && item.uri !== old)
     assert.ok(replacement)
     page.receiveMessage({ data: envelope("diag-staged", "diagnostics.get", { request: "staged" }) })
-    assert.equal(sent.filter(m => m.topic === "diagnostics.report").at(-1).body.perf.files, 11,
+    assert.equal(sent.filter(m => m.topic === "diagnostics.report").at(-1).body.perf.files, 9,
       "old and staging versions of the same cell both count")
     page.streamImageComplete(replacement.key, replacement.uri, replacement.token)
     assert.equal(file.storage.has(old), false)
     assert.equal(page.streamVisible, true)
-    assert.equal(page.streamImages.length, 10)
+    assert.equal(page.streamImages.length, 8)
   } finally { page.onDestroy() }
 })
 
@@ -795,7 +795,7 @@ test("unavailable DOM retirement hook keeps the file and releases completed publ
   assert.deepEqual(page.pendingDeleteURIs, [])
 })
 
-test("publishes only a prepared 212x520 raster snapshot and one aggregate result", async () => {
+test("publishes only a prepared 192x490 raster snapshot and one aggregate result", async () => {
   const { page, sent, file } = await harness()
   publish(page)
 
@@ -934,7 +934,7 @@ test("telemetry keeps independent application vectors and maximal missing-cell r
     page.receiveMessage({ data: envelope("open-max", "map.stream.open", { scene: SCENE, epoch, version: 1 }) })
     page.receiveMessage({ data: envelope("view-max", "map.stream.view", { epoch, seq: 2147483647, x: -32705, y: -32761 }) })
     const reply = sent.filter(m => m.topic === "map.stream.state").at(-1)
-    assert.equal(reply.body.missing.length, 18)
+    assert.equal(reply.body.missing.length, 15)
     assert.equal(reply.body.perf.v, 1)
     assert.equal(reply.body.perf.applyMs >= 0, true)
     assert.ok(Buffer.byteLength(JSON.stringify(reply)) <= 512)
@@ -1190,7 +1190,7 @@ test("nav.update covers live statuses and ignores stale scene or sequence", asyn
   assert.equal(page.navStatus, "ARRIVED")
   assert.equal(page.navArrowPath, "/common/maneuver-arrive.png")
   assert.equal(page.navMarkerPath, "/common/marker-cursor-v4.png")
-  assert.equal(page.navMarkerStyle, "left:91px;top:355px;")
+  assert.equal(page.navMarkerStyle, "left:81px;top:334px;")
   assert.equal(page.navStatusVisible, true)
   page.receiveMessage({ data: envelope("nav-5", "nav.update", {
     ...navigation({ seq: 5, x: 104, y: 296, heading: 3, distanceM: 120, street: "Next Road" })
@@ -1225,40 +1225,40 @@ test("preview and live guidance share compact metre and kilometre labels", async
     page.receiveMessage({ data: envelope(`nav-distance-${seq}`, "nav.update", navigation({ seq, distanceM })) })
     assert.equal(page.navDistance, label)
     assert.equal(page.navMarkerPath, "/common/marker-cursor-v4.png")
-    assert.equal(page.navMarkerStyle, "left:91px;top:355px;")
+    assert.equal(page.navMarkerStyle, "left:81px;top:334px;")
   })
 })
 
 test("destination overlay switches atomically and stays inside the curved safe mask", async () => {
   const { page } = await harness()
-  assert.equal(page.destinationDirection(106, 374, 106, 22), 0)
-  assert.equal(page.destinationDirection(106, 374, 190, 290), 1)
-  assert.equal(page.destinationDirection(106, 374, 199, 260), 1)
-  assert.equal(page.destinationDirection(106, 374, 22, 374), 6)
-  assert.deepEqual(page.destinationOverlay("edge", 12, 260), {
-    path: "/common/destination-edge-7.png", style: "left:0px;top:248px;width:24px;height:24px;"
+  assert.equal(page.destinationDirection(96, 353, 96, 22), 0)
+  assert.equal(page.destinationDirection(96, 353, 180, 269), 1)
+  assert.equal(page.destinationDirection(96, 353, 180, 245), 1)
+  assert.equal(page.destinationDirection(96, 353, 12, 353), 6)
+  assert.deepEqual(page.destinationOverlay("edge", 12, 245), {
+    path: "/common/destination-edge-7.png", style: "left:0px;top:233px;width:24px;height:24px;"
   })
   publish(page)
   page.receiveMessage({ data: envelope("visible", "nav.update", navigation({
-    destinationMode: "visible", destinationX: 106, destinationY: 120
+    destinationMode: "visible", destinationX: 96, destinationY: 120
   })) })
   assert.equal(page.navDestinationVisible, true)
   assert.equal(page.navDestinationPath, "/common/destination-pin.png")
-  assert.equal(page.navDestinationStyle, "left:92px;top:103px;")
+  assert.equal(page.navDestinationStyle, "left:82px;top:103px;")
 
   page.receiveMessage({ data: envelope("edge", "nav.update", navigation({
-    seq: 2, destinationMode: "edge", destinationX: 200, destinationY: 260
+    seq: 2, destinationMode: "edge", destinationX: 180, destinationY: 245
   })) })
   assert.equal(page.navDestinationPath, "/common/destination-edge-1.png")
-  assert.equal(page.navDestinationStyle, "left:188px;top:248px;width:24px;height:24px;")
+  assert.equal(page.navDestinationStyle, "left:168px;top:233px;width:24px;height:24px;")
 
   page.receiveMessage({ data: envelope("visible-too-close", "nav.update", navigation({
-    seq: 3, destinationMode: "visible", destinationX: 190, destinationY: 260
+    seq: 3, destinationMode: "visible", destinationX: 170, destinationY: 245
   })) })
   assert.equal(page.navSequence, 2)
 
   page.receiveMessage({ data: envelope("partial", "nav.update", navigation({
-    seq: 4, destinationMode: "visible", destinationX: 106, destinationY: undefined
+    seq: 4, destinationMode: "visible", destinationX: 96, destinationY: undefined
   })) })
   assert.equal(page.navSequence, 2)
 
@@ -1266,7 +1266,7 @@ test("destination overlay switches atomically and stays inside the curved safe m
   assert.equal(page.navDestinationVisible, false)
 
   page.receiveMessage({ data: envelope("visible-again", "nav.update", navigation({
-    seq: 4, destinationMode: "visible", destinationX: 106, destinationY: 120
+    seq: 4, destinationMode: "visible", destinationX: 96, destinationY: 120
   })) })
   publish(page, "scene-refresh-01", "-refresh")
   assert.equal(page.navDestinationVisible, false)
@@ -1293,7 +1293,7 @@ test("render.prepare shows compact guidance before the map arrives", async () =>
 test("render.prepare accepts an edge destination whose full chevron stays inside the visual mask", async () => {
   const { page, sent } = await harness()
   page.receiveMessage({ data: envelope("prepare-edge", "render.prepare", prepare({
-    preview: preview({ destinationMode: "edge", destinationX: 186, destinationY: 260 })
+    preview: preview({ destinationMode: "edge", destinationX: 166, destinationY: 245 })
   })) })
 
   assert.equal(sent.find(message => message.topic === "render.reject"), undefined)
@@ -1314,10 +1314,10 @@ test("first raster promotes its staged marker and destination atomically", async
   page.mapComplete(page.pendingPublication.token)
   assert.equal(page.navMarkerVisible, true)
   assert.equal(page.navMarkerPath, "/common/marker-cursor-v4.png")
-  assert.equal(page.navMarkerStyle, "left:91px;top:355px;")
+  assert.equal(page.navMarkerStyle, "left:81px;top:334px;")
   assert.equal(page.navDestinationVisible, true)
   assert.equal(page.navDestinationPath, "/common/destination-pin.png")
-  assert.equal(page.navDestinationStyle, "left:92px;top:103px;")
+  assert.equal(page.navDestinationStyle, "left:82px;top:103px;")
 })
 
 test("startup navigation status is visible before the first map", async () => {
@@ -1418,7 +1418,7 @@ test("cancelled refresh restores the confirmed scene guidance", async () => {
   const { page } = await harness()
   publish(page)
   page.receiveMessage({ data: envelope("nav-old", "nav.update", {
-    scene: SCENE, seq: 1, x: 106, y: 320, heading: 2,
+    scene: SCENE, seq: 1, x: 96, y: 320, heading: 2,
     maneuver: "left", distanceM: 140, street: "Old Road", status: "navigating",
     destinationMode: "hidden", destinationX: 0, destinationY: 0
   }) })
@@ -1464,7 +1464,7 @@ test("disconnect clears transfer ownership and nav sequence without accepting qu
   const before = sent.length
   connection.onclose()
   page.receiveMessage({ data: envelope("queued", "nav.update", {
-    scene: SCENE, seq: 1, x: 106, y: 320, heading: 0, maneuver: "straight", distanceM: 1,
+    scene: SCENE, seq: 1, x: 96, y: 320, heading: 0, maneuver: "straight", distanceM: 1,
     street: "Queued", status: "navigating", destinationMode: "hidden", destinationX: 0, destinationY: 0
   }) })
   assert.equal(page.activeTransfer, null)
@@ -1485,7 +1485,7 @@ test("accepts windowed unique chunk IDs in offset order and publishes a refresh 
 
   page.receiveMessage({ data: envelope("prepare-2", "render.prepare", prepare({
     sceneId: nextScene, sha256: nextDigest,
-    preview: preview({ heading: 6, destinationMode: "edge", destinationX: 180, destinationY: 260 })
+    preview: preview({ heading: 6, destinationMode: "edge", destinationX: 160, destinationY: 245 })
   })) })
   page.receiveMessage({ data: envelope("begin-2", "map.asset.begin", begin({
     asset: nextAsset, scene: nextScene, sha256: nextDigest

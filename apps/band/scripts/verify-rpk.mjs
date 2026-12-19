@@ -65,10 +65,10 @@ const expectedFeatures = [
   { name: "system.file" }
 ]
 if (manifest.package !== "dev.lordierclaw.bluebandmap.band" || manifest.icon !== "/common/icon.png" ||
-    manifest.versionName !== "0.6.24" || manifest.versionCode !== 39 || manifest.minAPILevel !== 1 ||
-    manifest.config.designWidth !== 212 ||
+    manifest.versionName !== "0.7.0" || manifest.versionCode !== 40 || manifest.minAPILevel !== 1 ||
+    manifest.config.designWidth !== 192 ||
     JSON.stringify(manifest.features) !== JSON.stringify(expectedFeatures)) {
-  throw new Error("compiled manifest does not match Band 10 bundle contract")
+  throw new Error("compiled manifest does not match Band 9 bundle contract")
 }
 const icon = files.get("common/icon.png")
 if (!icon.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
@@ -106,4 +106,4 @@ if (!entryCode.includes("system.interconnect") || !entryCode.includes("system.fi
 if (files.has("pages/check/check.js")) {
   throw new Error("compiled RPK must not include the obsolete check route")
 }
-console.log(`verified ${rpks[0]}: ${files.size} entries, one-page gated 212x520 interconnect UI`)
+console.log(`verified ${rpks[0]}: ${files.size} entries, one-page gated 192x490 interconnect UI`)

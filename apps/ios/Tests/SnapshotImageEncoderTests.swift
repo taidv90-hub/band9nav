@@ -6,18 +6,18 @@ import BlueBandMapCore
 
 final class SnapshotImageEncoderTests: XCTestCase {
     func testCompactMapKeepsTheAcceptedActiveRouteBlue() throws {
-        let context = try XCTUnwrap(CGContext(data: nil, width: 212, height: 520, bitsPerComponent: 8,
-            bytesPerRow: 212 * 4, space: CGColorSpaceCreateDeviceRGB(),
+        let context = try XCTUnwrap(CGContext(data: nil, width: 192, height: 490, bitsPerComponent: 8,
+            bytesPerRow: 192 * 4, space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.setFillColor(CGColor(red: 22 / 255, green: 140 / 255, blue: 1, alpha: 1))
-        context.fill(CGRect(x: 0, y: 0, width: 212, height: 520))
+        context.fill(CGRect(x: 0, y: 0, width: 192, height: 490))
         let output = try SnapshotImageEncoder.encode(XCTUnwrap(context.makeImage()))
         XCTAssertEqual(output.format, .png)
         XCTAssertEqual(Array(try rgba(decode(output.data)).prefix(3)), [22, 140, 255])
     }
 
     func testRepresentativeMapAvoidsUnnecessaryStopAndWaitChunks() throws {
-        let source = try representativeMap(width: 424, height: 1040)
+        let source = try representativeMap(width: 384, height: 980)
         let output = try SnapshotImageEncoder.encode(source)
         let png = try SnapshotPNGEncoder.encode(source, profiles: [.colors16Labels], blockSizes: [1])
         print("ENCODER baseline=\(output.data.count) indexed=\(png.data.count) pngPSNR=\(try psnr(source: source, decoded: decode(png.data)))")
@@ -28,7 +28,7 @@ final class SnapshotImageEncoderTests: XCTestCase {
     }
 
     func testRepresentativeRotatedMapKeepsQualityAtDisplaySize() throws {
-        let source = try representativeMap(width: 424, height: 1_040)
+        let source = try representativeMap(width: 384, height: 980)
         let output = try SnapshotImageEncoder.encode(source)
 
         XCTAssertEqual(output.format, .png)
@@ -36,14 +36,14 @@ final class SnapshotImageEncoderTests: XCTestCase {
         XCTAssertLessThanOrEqual(output.data.count, RenderProtocol.maximumPayloadBytes)
         XCTAssertEqual(Array(output.data.prefix(8)), [137, 80, 78, 71, 13, 10, 26, 10])
         let decoded = try decode(output.data)
-        XCTAssertEqual(decoded.width, 212)
-        XCTAssertEqual(decoded.height, 520)
+        XCTAssertEqual(decoded.width, 192)
+        XCTAssertEqual(decoded.height, 490)
         XCTAssertGreaterThan(try psnr(source: source, decoded: decoded), 27)
     }
 
     func testFallsBackToBoundedIndexedPNGWhenJPEGIsUnavailable() throws {
         let output = try SnapshotImageEncoder.encode(
-            noisyImage(width: 212, height: 520), jpegQualities: []
+            noisyImage(width: 192, height: 490), jpegQualities: []
         )
 
         XCTAssertEqual(output.format, .png)
@@ -51,8 +51,8 @@ final class SnapshotImageEncoderTests: XCTestCase {
         XCTAssertLessThanOrEqual(output.data.count, RenderProtocol.maximumPayloadBytes)
         XCTAssertEqual(Array(output.data.prefix(8)), [137, 80, 78, 71, 13, 10, 26, 10])
         let decoded = try decode(output.data)
-        XCTAssertEqual(decoded.width, 212)
-        XCTAssertEqual(decoded.height, 520)
+        XCTAssertEqual(decoded.width, 192)
+        XCTAssertEqual(decoded.height, 490)
     }
 
     private func representativeMap(width: Int, height: Int) throws -> CGImage {
@@ -67,22 +67,22 @@ final class SnapshotImageEncoderTests: XCTestCase {
         context.setFillColor(CGColor(red: 40 / 255, green: 52 / 255, blue: 63 / 255, alpha: 1))
         for row in 0..<9 {
             for column in 0..<4 {
-                context.fill(CGRect(x: 28 + column * 94, y: 60 + row * 102, width: 64, height: 62))
+                context.fill(CGRect(x: 24 + column * 86, y: 56 + row * 96, width: 58, height: 58))
             }
         }
         context.setLineCap(.round)
         context.setLineJoin(.round)
         context.setStrokeColor(CGColor(red: 70 / 255, green: 90 / 255, blue: 116 / 255, alpha: 1))
         context.setLineWidth(22)
-        context.move(to: CGPoint(x: 0, y: 900))
-        context.addLine(to: CGPoint(x: 400, y: 80))
+        context.move(to: CGPoint(x: 0, y: 848))
+        context.addLine(to: CGPoint(x: 362, y: 76))
         context.strokePath()
         context.setStrokeColor(CGColor(red: 22 / 255, green: 140 / 255, blue: 1, alpha: 1))
         context.setLineWidth(12)
-        context.move(to: CGPoint(x: 210, y: 1_040))
-        context.addLine(to: CGPoint(x: 210, y: 700))
-        context.addLine(to: CGPoint(x: 80, y: 390))
-        context.addLine(to: CGPoint(x: 330, y: 80))
+        context.move(to: CGPoint(x: 190, y: 980))
+        context.addLine(to: CGPoint(x: 190, y: 660))
+        context.addLine(to: CGPoint(x: 72, y: 368))
+        context.addLine(to: CGPoint(x: 299, y: 76))
         context.strokePath()
         return try XCTUnwrap(context.makeImage())
     }
@@ -121,13 +121,13 @@ final class SnapshotImageEncoderTests: XCTestCase {
     }
 
     private func rgba(_ image: CGImage) throws -> [UInt8] {
-        var pixels = [UInt8](repeating: 0, count: 212 * 520 * 4)
+        var pixels = [UInt8](repeating: 0, count: 192 * 490 * 4)
         guard let context = CGContext(
-            data: &pixels, width: 212, height: 520, bitsPerComponent: 8,
-            bytesPerRow: 212 * 4, space: CGColorSpaceCreateDeviceRGB(),
+            data: &pixels, width: 192, height: 490, bitsPerComponent: 8,
+            bytesPerRow: 192 * 4, space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else { throw SnapshotImageEncoder.Error.imageCreationFailed }
-        context.draw(image, in: CGRect(x: 0, y: 0, width: 212, height: 520))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 192, height: 490))
         return pixels
     }
 }

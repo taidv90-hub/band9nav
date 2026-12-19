@@ -18,7 +18,7 @@ final class SnapshotPNGEncoderTests: XCTestCase {
     }
 
     func testEncodesFullScreenIndexedPNGUsingFirstTransferOptimizedProfile() throws {
-        let image = try solidImage(width: 212, height: 520)
+        let image = try solidImage(width: 192, height: 490)
         let output = try SnapshotPNGEncoder.encode(
             image,
             profiles: SnapshotPaletteProfile.transferOptimizedOrder
@@ -32,12 +32,12 @@ final class SnapshotPNGEncoderTests: XCTestCase {
         XCTAssertEqual(output.data[25], 3)
         let source = try XCTUnwrap(CGImageSourceCreateWithData(output.data as CFData, nil))
         let decoded = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
-        XCTAssertEqual(decoded.width, 212)
-        XCTAssertEqual(decoded.height, 520)
+        XCTAssertEqual(decoded.width, 192)
+        XCTAssertEqual(decoded.height, 490)
     }
 
     func testRejectsWhenNoRequestedProfileFitsEightKiB() throws {
-        let image = try noisyImage(width: 212, height: 520)
+        let image = try noisyImage(width: 192, height: 490)
         XCTAssertThrowsError(try SnapshotPNGEncoder.encode(image, profiles: [.colors32Labels])) { error in
             guard case SnapshotPNGEncoder.Error.payloadTooLarge = error else {
                 return XCTFail("unexpected error: \(error)")
@@ -47,20 +47,20 @@ final class SnapshotPNGEncoderTests: XCTestCase {
 
     func testDownsamplesTwoXSnapshotToTransportDimensionsWithinBudget() throws {
         let output = try SnapshotPNGEncoder.encode(
-            solidImage(width: 424, height: 1_040),
+            solidImage(width: 384, height: 980),
             profiles: [.colors16Labels]
         )
 
         XCTAssertLessThanOrEqual(output.data.count, RenderProtocol.maximumPayloadBytes)
         let source = try XCTUnwrap(CGImageSourceCreateWithData(output.data as CFData, nil))
         let decoded = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
-        XCTAssertEqual(decoded.width, 212)
-        XCTAssertEqual(decoded.height, 520)
+        XCTAssertEqual(decoded.width, 192)
+        XCTAssertEqual(decoded.height, 490)
     }
 
     func testBoundedSpatialFallbackFitsHighEntropySnapshotWithoutChangingDimensions() throws {
         let output = try SnapshotPNGEncoder.encode(
-            noisyImage(width: 212, height: 520),
+            noisyImage(width: 192, height: 490),
             profiles: [.colors16Labels],
             blockSizes: [8]
         )
@@ -69,8 +69,8 @@ final class SnapshotPNGEncoderTests: XCTestCase {
         XCTAssertLessThanOrEqual(output.data.count, RenderProtocol.maximumPayloadBytes)
         let source = try XCTUnwrap(CGImageSourceCreateWithData(output.data as CFData, nil))
         let decoded = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
-        XCTAssertEqual(decoded.width, 212)
-        XCTAssertEqual(decoded.height, 520)
+        XCTAssertEqual(decoded.width, 192)
+        XCTAssertEqual(decoded.height, 490)
     }
 
     private func solidImage(width: Int, height: Int) throws -> CGImage {

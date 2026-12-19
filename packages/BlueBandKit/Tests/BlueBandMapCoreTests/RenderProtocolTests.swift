@@ -12,8 +12,8 @@ final class RenderProtocolTests: XCTestCase {
         let asset = try RenderAsset(
             kind: .raster,
             formatVersion: 1,
-            width: 212,
-            height: 520,
+            width: 192,
+            height: 490,
             data: Data(repeating: 0xA5, count: 128),
             primitives: 0
         )
@@ -21,12 +21,12 @@ final class RenderProtocolTests: XCTestCase {
             maneuver: .right,
             distanceMeters: 88,
             street: String(repeating: "Đ", count: 40),
-            x: 106,
-            y: 374,
+            x: 96,
+            y: 353,
             headingBucket: 3,
             destinationMode: .edge,
-            destinationX: 180,
-            destinationY: 260
+            destinationX: 160,
+            destinationY: 245
         )
         let prepare = try RenderPrepareBody(runID: runID, sceneID: sceneID, asset: asset, preview: preview)
 
@@ -35,8 +35,8 @@ final class RenderProtocolTests: XCTestCase {
         XCTAssertEqual(prepare.renderer, .raster)
         XCTAssertEqual(prepare.format, RenderFormat.png.rawValue)
         XCTAssertEqual(prepare.formatVersion, 1)
-        XCTAssertEqual(prepare.width, 212)
-        XCTAssertEqual(prepare.height, 520)
+        XCTAssertEqual(prepare.width, 192)
+        XCTAssertEqual(prepare.height, 490)
         XCTAssertEqual(prepare.bytes, 128)
         XCTAssertEqual(prepare.primitives, 0)
         XCTAssertLessThanOrEqual(try XCTUnwrap(prepare.preview).street.utf8.count, 48)
@@ -47,7 +47,7 @@ final class RenderProtocolTests: XCTestCase {
             "width", "height", "bytes", "sha256", "primitives", "preview",
         ])
         XCTAssertEqual(prepare.jsonBody()["preview"], .object(preview.jsonBody()))
-        XCTAssertEqual(preview.jsonBody()["x"], .number(106))
+        XCTAssertEqual(preview.jsonBody()["x"], .number(96))
         XCTAssertEqual(preview.jsonBody()["heading"], .number(3))
         XCTAssertEqual(preview.jsonBody()["destinationMode"], .string("edge"))
         let envelope = ApplicationEnvelope.message(
@@ -92,17 +92,17 @@ final class RenderProtocolTests: XCTestCase {
     }
 
     func testNavigationPreviewRejectsNegativeDistance() {
-        let edge = BandDisplaySafeMask.smartBand10PhotoEstimate.destinationEdge.destinationEdgePoint(
-            from: ScreenPoint(x: 106, y: 374), toward: ScreenPoint(x: 500, y: 260)
+        let edge = BandDisplaySafeMask.current.destinationEdge.destinationEdgePoint(
+            from: ScreenPoint(x: 96, y: 353), toward: ScreenPoint(x: 500, y: 245)
         )
         XCTAssertThrowsError(try RenderNavigationPreview(
             maneuver: .straight, distanceMeters: -1, street: "Road",
-            x: 106, y: 374, headingBucket: 0,
+            x: 96, y: 353, headingBucket: 0,
             destinationMode: .hidden, destinationX: 0, destinationY: 0
         ))
         XCTAssertThrowsError(try RenderNavigationPreview(
             maneuver: .straight, distanceMeters: 1, street: "Road",
-            x: -1, y: 374, headingBucket: 0,
+            x: -1, y: 353, headingBucket: 0,
             destinationMode: .hidden, destinationX: 0, destinationY: 0
         ))
         XCTAssertThrowsError(try RenderNavigationPreview(
@@ -112,22 +112,22 @@ final class RenderProtocolTests: XCTestCase {
         ))
         XCTAssertThrowsError(try RenderNavigationPreview(
             maneuver: .straight, distanceMeters: 1, street: "Road",
-            x: 106, y: 374, headingBucket: 8,
+            x: 96, y: 353, headingBucket: 8,
             destinationMode: .hidden, destinationX: 0, destinationY: 0
         ))
         XCTAssertThrowsError(try RenderNavigationPreview(
             maneuver: .straight, distanceMeters: 1, street: "Road",
-            x: 106, y: 374, headingBucket: 0,
+            x: 96, y: 353, headingBucket: 0,
             destinationMode: .hidden, destinationX: 1, destinationY: 0
         ))
         XCTAssertNoThrow(try RenderNavigationPreview(
             maneuver: .straight, distanceMeters: 1, street: "Road",
-            x: 106, y: 374, headingBucket: 0,
+            x: 96, y: 353, headingBucket: 0,
             destinationMode: .edge, destinationX: edge.x, destinationY: edge.y
         ))
         XCTAssertThrowsError(try RenderNavigationPreview(
             maneuver: .straight, distanceMeters: 1, street: "Road",
-            x: 106, y: 374, headingBucket: 0,
+            x: 96, y: 353, headingBucket: 0,
             destinationMode: .visible, destinationX: edge.x, destinationY: edge.y
         ))
     }
@@ -152,8 +152,8 @@ final class RenderProtocolTests: XCTestCase {
         XCTAssertThrowsError(try RenderAsset(
             kind: .raster,
             formatVersion: 1,
-            width: 211,
-            height: 520,
+            width: 191,
+            height: 490,
             data: Data([0x01]),
             primitives: 0
         )) { error in
@@ -163,8 +163,8 @@ final class RenderProtocolTests: XCTestCase {
         XCTAssertThrowsError(try RenderAsset(
             kind: .raster,
             formatVersion: 1,
-            width: 212,
-            height: 520,
+            width: 192,
+            height: 490,
             data: Data([0x01]),
             primitives: 1
         )) { error in
@@ -174,8 +174,8 @@ final class RenderProtocolTests: XCTestCase {
         XCTAssertNoThrow(try RenderAsset(
             kind: .raster,
             formatVersion: 1,
-            width: 212,
-            height: 520,
+            width: 192,
+            height: 490,
             data: Data(repeating: 0, count: 8_192),
             primitives: 0
         ))
@@ -183,8 +183,8 @@ final class RenderProtocolTests: XCTestCase {
         XCTAssertThrowsError(try RenderAsset(
             kind: .raster,
             formatVersion: 1,
-            width: 212,
-            height: 520,
+            width: 192,
+            height: 490,
             data: Data(repeating: 0, count: 8_193),
             primitives: 0
         )) { error in
@@ -195,11 +195,11 @@ final class RenderProtocolTests: XCTestCase {
     func testRasterAssetCarriesAnExplicitPNGOrJPEGFormat() throws {
         let png = try RenderAsset(
             kind: .raster, format: .png, formatVersion: 1,
-            width: 212, height: 520, data: Data([0x89, 0x50]), primitives: 0
+            width: 192, height: 490, data: Data([0x89, 0x50]), primitives: 0
         )
         let jpeg = try RenderAsset(
             kind: .raster, format: .jpeg, formatVersion: 1,
-            width: 212, height: 520, data: Data([0xff, 0xd8]), primitives: 0
+            width: 192, height: 490, data: Data([0xff, 0xd8]), primitives: 0
         )
 
         XCTAssertEqual(png.format.rawValue, "image/png")
@@ -207,7 +207,7 @@ final class RenderProtocolTests: XCTestCase {
         XCTAssertEqual(try RenderPrepareBody(runID: runID, sceneID: sceneID, asset: jpeg).format, "image/jpeg")
         XCTAssertThrowsError(try RenderProtocol.validate(
             runID: runID, sceneID: sceneID, renderer: .raster, format: "image/webp",
-            formatVersion: 1, width: 212, height: 520, bytes: 2,
+            formatVersion: 1, width: 192, height: 490, bytes: 2,
             sha256: String(repeating: "a", count: 64), primitives: 0
         )) { error in
             XCTAssertEqual(error as? RenderProtocolError, .invalidFormat)
@@ -219,8 +219,8 @@ final class RenderProtocolTests: XCTestCase {
         let asset = try RenderAsset(
             kind: .raster,
             formatVersion: 1,
-            width: 212,
-            height: 520,
+            width: 192,
+            height: 490,
             data: data,
             primitives: 0
         )
@@ -258,8 +258,8 @@ final class RenderProtocolTests: XCTestCase {
         let asset = try RenderAsset(
             kind: .raster,
             formatVersion: 1,
-            width: 212,
-            height: 520,
+            width: 192,
+            height: 490,
             data: Data(repeating: 0x37, count: 8_192),
             primitives: 0
         )
@@ -283,8 +283,8 @@ final class RenderProtocolTests: XCTestCase {
         let compact = try RenderAsset(
             kind: .raster,
             formatVersion: 1,
-            width: 212,
-            height: 520,
+            width: 192,
+            height: 490,
             data: Data(repeating: 0x37, count: 8_192),
             primitives: 0
         )

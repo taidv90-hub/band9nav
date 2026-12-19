@@ -99,6 +99,10 @@ final class ForegroundLocationClient: NSObject, CLLocationManagerDelegate {
         return cachedLocation
     }
 
+    /// Band 9 fork: rough position used only to rank nearby search results. Unlike
+    /// `recentLocation`, any cached fix will do; it is never used for routing.
+    var searchBiasLocation: CLLocation? { cachedLocation }
+
     func stop(reason: String = "stopped") {
         generation += 1
         navigationActive = false

@@ -22,6 +22,23 @@ public struct BandDisplaySafeMask: Equatable, Sendable {
         visualMargin: 6
     )
 
+    // Band 9 fork: the same capsule construction scaled to the 192x490 Smart Band 9 panel
+    // (half-width 96, same 12 px inset because both panels are about 326 ppi).
+    // Geometric estimate only; it has not been calibrated on hardware yet.
+    public static let smartBand9Estimate = BandDisplaySafeMask(
+        width: 192,
+        height: 490,
+        inset: 12,
+        topCenterY: 96,
+        bottomCenterY: 393,
+        topRadius: 84,
+        bottomRadius: 84,
+        visualMargin: 6
+    )
+
+    /// The mask every production path validates against.
+    public static let current = smartBand9Estimate
+
     public init(
         width: Int,
         height: Int,

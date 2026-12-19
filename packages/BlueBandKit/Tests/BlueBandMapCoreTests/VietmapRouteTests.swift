@@ -9,9 +9,9 @@ final class VietmapRouteTests: XCTestCase {
         XCTAssertEqual(instruction.roundaboutDirection, .straight)
         XCTAssertEqual(instruction.roundaboutExit, 2)
         let preview = try RenderNavigationPreview(maneuver: .roundabout, distanceMeters: 80, street: "Circle",
-            x: 106, y: 374, headingBucket: 0, destinationMode: .hidden, destinationX: 0, destinationY: 0,
+            x: 96, y: 353, headingBucket: 0, destinationMode: .hidden, destinationX: 0, destinationY: 0,
             roundaboutExit: instruction.roundaboutExit, roundaboutDirection: instruction.roundaboutDirection)
-        let live = try NavigationUpdate(scene: "scene-1", seq: 1, x: 106, y: 374, maneuver: .roundabout,
+        let live = try NavigationUpdate(scene: "scene-1", seq: 1, x: 96, y: 353, maneuver: .roundabout,
             distanceMeters: 80, street: "Circle", status: .navigating,
             roundaboutExit: instruction.roundaboutExit, roundaboutDirection: instruction.roundaboutDirection)
         XCTAssertEqual(preview.jsonBody()["roundaboutDirection"], .string("straight"))

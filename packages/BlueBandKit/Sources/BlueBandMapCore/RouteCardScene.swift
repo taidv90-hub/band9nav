@@ -57,7 +57,7 @@ public struct RouteCardScene: Equatable, Sendable {
 
 public enum RouteCardBuilder {
     public enum Error: Swift.Error, Equatable, Sendable { case invalidRoute, invalidProgress }
-    private static let anchorMarker = ScreenPoint(x: 106, y: 320)
+    private static let anchorMarker = ScreenPoint(x: 96, y: 320)
 
     public static func build(
         route: RoutePlan,
@@ -230,7 +230,7 @@ public enum RouteCardBuilder {
     private static func clipSegment(_ start: ScreenPoint, _ end: ScreenPoint) -> (ScreenPoint, ScreenPoint)? {
         let dx = Double(end.x - start.x), dy = Double(end.y - start.y)
         let p = [-dx, dx, -dy, dy]
-        let q = [Double(start.x), Double(211 - start.x), Double(start.y), Double(359 - start.y)]
+        let q = [Double(start.x), Double(191 - start.x), Double(start.y), Double(359 - start.y)]
         var lower = 0.0, upper = 1.0
         for index in p.indices {
             if p[index] == 0 {
@@ -243,7 +243,7 @@ public enum RouteCardBuilder {
         }
         func point(_ ratio: Double) -> ScreenPoint {
             ScreenPoint(
-                x: min(211, max(0, Int((Double(start.x) + ratio * dx).rounded()))),
+                x: min(191, max(0, Int((Double(start.x) + ratio * dx).rounded()))),
                 y: min(359, max(0, Int((Double(start.y) + ratio * dy).rounded())))
             )
         }
@@ -288,19 +288,19 @@ public enum RouteCardBuilder {
             }
             let maxX = max(1, rotated.map { abs($0.x) }.max() ?? 1)
             let maxForward = max(1, rotated.map(\.y).max() ?? 1)
-            scale = min(88 / maxX, 296 / maxForward)
+            scale = min(78 / maxX, 296 / maxForward)
         }
 
         func project(_ point: GeoPoint) -> ScreenPoint {
             let value = projectUnclamped(point)
-            return ScreenPoint(x: min(211, max(0, value.x)), y: min(359, max(0, value.y)))
+            return ScreenPoint(x: min(191, max(0, value.x)), y: min(359, max(0, value.y)))
         }
 
         func projectUnclamped(_ point: GeoPoint) -> ScreenPoint {
             let meters = Self.meters(point: point, origin: origin)
             let right = meters.x * cosine - meters.y * sine
             let forward = meters.x * sine + meters.y * cosine
-            return ScreenPoint(x: Int((106 + right * scale).rounded()), y: Int((320 - forward * scale).rounded()))
+            return ScreenPoint(x: Int((96 + right * scale).rounded()), y: Int((320 - forward * scale).rounded()))
         }
 
         private static func meters(point: GeoPoint, origin: GeoPoint) -> (x: Double, y: Double) {

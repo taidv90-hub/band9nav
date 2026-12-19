@@ -28,7 +28,7 @@ final class VietmapSnapshotRendererTests: XCTestCase {
         await transport.release()
         _ = await first.result
         let image = try await successor.value
-        XCTAssertEqual(image.image.width, 424)
+        XCTAssertEqual(image.image.width, 384)
         let calls = await transport.styleCalls
         XCTAssertEqual(calls, 1, "a cancelled camera must not cause a second style request")
         _ = try await renderer.render(request)
@@ -208,8 +208,8 @@ final class VietmapSnapshotRendererTests: XCTestCase {
                     headingDegrees: heading, nextManeuver: maneuver, tileMapKey: "fixture-key"))
                 XCTAssertEqual(config.zoom, 17, "do not zoom a hairpin out to a city-wide view")
                 XCTAssertEqual(config.heading, heading)
-                XCTAssertEqual(config.point(for: origin).x, 106, accuracy: 0.5)
-                XCTAssertEqual(config.point(for: origin).y, 374, accuracy: 0.5)
+                XCTAssertEqual(config.point(for: origin).x, 96, accuracy: 0.5)
+                XCTAssertEqual(config.point(for: origin).y, 353, accuracy: 0.5)
                 XCTAssertLessThan(config.point(for: ahead).y, config.point(for: origin).y)
                 XCTAssertFalse(VietmapCPURenderer.tileCoordinates(config, zoom: 15).isEmpty)
             }
@@ -231,11 +231,11 @@ final class VietmapSnapshotRendererTests: XCTestCase {
             )
             let output = try await renderer.render(request)
             XCTAssertEqual(output.cacheState, index == 0 ? "cpu-cold" : "cpu-warm")
-            XCTAssertEqual(output.image.width, 424)
+            XCTAssertEqual(output.image.width, 384)
             let encoded = try SnapshotImageEncoder.encode(output.image)
             XCTAssertLessThanOrEqual(encoded.data.count, 8192)
-            XCTAssertEqual(output.configuration.point(for: origin).x, 106, accuracy: 0.5)
-            XCTAssertEqual(output.configuration.point(for: origin).y, 374, accuracy: 0.5)
+            XCTAssertEqual(output.configuration.point(for: origin).x, 96, accuracy: 0.5)
+            XCTAssertEqual(output.configuration.point(for: origin).y, 353, accuracy: 0.5)
         }
         let counts = await transport.counts()
         XCTAssertEqual(counts.style, 1)
@@ -287,8 +287,8 @@ final class VietmapSnapshotRendererTests: XCTestCase {
             XCTAssertLessThanOrEqual(encoded.data.count, 8192)
             XCTAssertGreaterThan(encoded.data.count, 1000, "roads and text must survive final encoding")
             let marker = configuration.point(for: origin)
-            XCTAssertEqual(marker.x, 106, accuracy: 0.5)
-            XCTAssertEqual(marker.y, 374, accuracy: 0.5)
+            XCTAssertEqual(marker.x, 96, accuracy: 0.5)
+            XCTAssertEqual(marker.y, 353, accuracy: 0.5)
             let ahead = configuration.point(for: forward)
             XCTAssertEqual(ahead.x, marker.x, accuracy: 1)
             XCTAssertLessThan(ahead.y, marker.y)
@@ -296,7 +296,7 @@ final class VietmapSnapshotRendererTests: XCTestCase {
             attachment.name = "CPU-map-\(Int(heading))-\(encoded.data.count)bytes"
             attachment.lifetime = .keepAlways
             add(attachment)
-            let mosaic = CGContext(data: nil, width: 212, height: 520, bitsPerComponent: 8, bytesPerRow: 848,
+            let mosaic = CGContext(data: nil, width: 192, height: 490, bitsPerComponent: 8, bytesPerRow: 768,
                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
             var atlases: [String: CGImage] = [:]
             for cell in try CorridorViewport(x: 0, y: 0).visibleCells {
@@ -313,7 +313,7 @@ final class VietmapSnapshotRendererTests: XCTestCase {
                 let cellData = try SnapshotPNGEncoder.encode(raster, profiles: [.colors16Labels]).data
                 let decoded = try XCTUnwrap(CGImageSourceCreateWithData(cellData as CFData, nil))
                 let pixels = try XCTUnwrap(CGImageSourceCreateImageAtIndex(decoded, 0, nil))
-                mosaic.draw(pixels, in: CGRect(x: rect.minX, y: 520 - rect.maxY, width: 128, height: 128))
+                mosaic.draw(pixels, in: CGRect(x: rect.minX, y: 490 - rect.maxY, width: 128, height: 128))
             }
             let mosaicData = try SnapshotPNGEncoder.encode(XCTUnwrap(mosaic.makeImage()), profiles: [.colors16Labels]).data
             let cellAttachment = XCTAttachment(data: mosaicData, uniformTypeIdentifier: "public.png")
@@ -433,15 +433,15 @@ final class VietmapSnapshotRendererTests: XCTestCase {
         )
         let configuration = try VietmapSnapshotConfiguration.make(request)
 
-        XCTAssertEqual(configuration.size, CGSize(width: 212, height: 520))
+        XCTAssertEqual(configuration.size, CGSize(width: 192, height: 490))
         XCTAssertEqual(configuration.scale, 2)
         XCTAssertEqual(configuration.pitch, 0)
         XCTAssertEqual(configuration.heading, 45)
         XCTAssertEqual(configuration.userVerticalFraction, 0.72, accuracy: 0.001)
-        XCTAssertEqual(configuration.overlayInsets, EdgeInsets(top: 144, left: 14, bottom: 12, right: 14))
+        XCTAssertEqual(configuration.overlayInsets, EdgeInsets(top: 150, left: 14, bottom: 12, right: 14))
         XCTAssertTrue((14...17).contains(configuration.zoom))
-        XCTAssertEqual(configuration.point(for: request.matchedPosition).x, 106, accuracy: 0.5)
-        XCTAssertEqual(configuration.point(for: request.matchedPosition).y, 520 * 0.72, accuracy: 0.5)
+        XCTAssertEqual(configuration.point(for: request.matchedPosition).x, 96, accuracy: 0.5)
+        XCTAssertEqual(configuration.point(for: request.matchedPosition).y, 490 * 0.72, accuracy: 0.5)
     }
 
     func testCameraCenterMatchesPinnedVietmapSDKWorldScale() throws {
@@ -468,7 +468,7 @@ final class VietmapSnapshotRendererTests: XCTestCase {
         let sdkCenter = mercator(configuration.center, worldSize: sdkWorldSize)
         let sdkOrigin = mercator(origin, worldSize: sdkWorldSize)
 
-        XCTAssertEqual(configuration.size.height / 2 + sdkOrigin.y - sdkCenter.y, 520 * 0.72, accuracy: 0.5)
+        XCTAssertEqual(configuration.size.height / 2 + sdkOrigin.y - sdkCenter.y, 490 * 0.72, accuracy: 0.5)
     }
 
     func testCardinalAndStationaryRouteShapesAlwaysProjectForwardAboveUser() throws {
@@ -513,7 +513,7 @@ final class VietmapSnapshotRendererTests: XCTestCase {
             let user = configuration.point(for: routeOrigin)
             let ahead = configuration.point(for: forward)
             XCTAssertLessThan(ahead.y, user.y, "forward point must be above user for \(forward)")
-            let mask = BandDisplaySafeMask.smartBand10PhotoEstimate
+            let mask = BandDisplaySafeMask.current
             XCTAssertTrue(mask.contains(
                 center: ScreenPoint(x: Int(user.x.rounded()), y: Int(user.y.rounded())),
                 resourceWidth: 30, resourceHeight: 38

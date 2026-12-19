@@ -9,6 +9,7 @@ struct ContentView: View {
     @ObservedObject var model: AppModel
     @State private var isConfigPresented = false
     @State private var isBandPickerPresented = false
+    @State private var isPlaceSearchPresented = false
     @State private var isDebugExportPresented = false
     @State private var isTraceExportPresented = false
     @State private var traceData = Data()
@@ -28,6 +29,7 @@ struct ContentView: View {
             }
             .sheet(isPresented: $isConfigPresented) { ConfigView(model: model) }
             .sheet(isPresented: $isBandPickerPresented) { BandPickerView(model: model) }
+            .sheet(isPresented: $isPlaceSearchPresented) { PlaceSearchView(model: model) }
             .onAppear { model.navigationScreenActive(true) }
             .onDisappear { model.navigationScreenActive(false) }
             .onChange(of: scenePhase, initial: true) { _, phase in
@@ -64,7 +66,7 @@ struct ContentView: View {
 
     private var mainForm: some View {
         Form {
-            Section("Xiaomi Smart Band 10") {
+            Section("Xiaomi Smart Band 9") {
                 Button("Kết nối") { isBandPickerPresented = true }.disabled(model.sessionState != .idle)
                 LabeledContent("Phiên", value: model.sessionState.rawValue)
                 if model.sessionState != .idle && model.sessionState != .scanning {
@@ -81,6 +83,7 @@ struct ContentView: View {
                 LabeledContent("Bản Band đã báo", value: model.observedRPK)
                 Button("Reset trusted fingerprint", role: .destructive) { Task { await model.resetTrustedRPK() } }
             }
+            destinationSection
             navigationSection
             Section("system.echo") {
                 TextField("Payload", text: $model.echoInput)
@@ -95,6 +98,24 @@ struct ContentView: View {
                 Text("Active background navigation • motorcycle • raster route-card")
                     .font(.caption).foregroundStyle(.secondary)
             }
+        }
+    }
+
+    // Band 9 fork: the destination is picked by name; coordinates stay editable in Cấu hình.
+    private var destinationSection: some View {
+        Section("Điểm đến") {
+            if let label = model.destinationLabel {
+                Text(label)
+            } else {
+                Text("Chưa chọn điểm đến").foregroundStyle(.secondary)
+            }
+            Button {
+                isPlaceSearchPresented = true
+            } label: {
+                Label("Tìm địa điểm", systemImage: "magnifyingglass")
+            }
+            .disabled(model.isNavigationRunning)
+            .accessibilityIdentifier("destination.search")
         }
     }
 
@@ -145,7 +166,7 @@ struct ContentView: View {
             } else if let data = model.routePreviewPNG, let image = UIImage(data: data) {
                 Image(uiImage: image)
                     .resizable().interpolation(.high).scaledToFit()
-                    .frame(maxWidth: 212).accessibilityLabel("Bản đồ điều hướng đang hiển thị trên band")
+                    .frame(maxWidth: 192).accessibilityLabel("Bản đồ điều hướng đang hiển thị trên band")
                     .allowsHitTesting(false)
             }
             if navigationIsActive {
@@ -258,11 +279,11 @@ struct CorridorPreviewView: View {
                 }
             }
         }
-        .frame(width: 212, height: 520, alignment: .topLeading).clipped()
+        .frame(width: 192, height: 490, alignment: .topLeading).clipped()
         .overlay {
             Text("© Vietmap").font(.system(size: 9))
                 .foregroundStyle(Color(red: 244 / 255, green: 243 / 255, blue: 229 / 255))
-                .position(x: 106, y: 490)
+                .position(x: 96, y: 460)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Bản đồ điều hướng đang hiển thị trên band")

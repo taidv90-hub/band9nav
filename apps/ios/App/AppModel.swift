@@ -23,7 +23,7 @@ struct EchoEntry: Identifiable, Equatable, Sendable {
 
 @MainActor
 final class AppModel: ObservableObject {
-    static let fixedNavigationMarker = ScreenPoint(x: 106, y: 374)
+    static let fixedNavigationMarker = ScreenPoint(x: 96, y: 353)
     private struct SnapshotRefreshRequest {
         let route: RoutePlan
         let progress: RouteProgress
@@ -41,11 +41,25 @@ final class AppModel: ObservableObject {
         let startedAt: Date
         let readyAt: Date
     }
+    @Published private(set) var importedKeyCandidates: [MiFitnessBandKey] = []
+    @Published private(set) var keyImportMessage: String?
     @Published var authKeyInput = ""
     @Published var tileMapKeyInput = ""
     @Published var serviceKeyInput = ""
     @Published var destinationLatitudeInput: String
     @Published var destinationLongitudeInput: String
+    // Band 9 fork: destination search (Vietmap Autocomplete v4 + Place v4).
+    @Published var placeQuery = ""
+    @Published private(set) var placeSuggestions: [PlaceSuggestion] = []
+    @Published private(set) var placeSearchMessage: String?
+    @Published private(set) var isSearchingPlaces = false
+    @Published private(set) var resolvingPlaceID: String?
+    @Published private(set) var destinationName: String
+    /// The "latitude,longitude" text `destinationName` was picked for; hand-edited coordinates drop the name.
+    private var destinationNameOwner: String
+    private var placeSearchTask: Task<Void, Never>?
+    private var placeSearchGeneration = 0
+    private var placeSearchIsActive = false
     @Published var echoInput = "PING"
     @Published private(set) var hasSavedKey = false
     @Published private(set) var hasTileMapKey = false
@@ -118,6 +132,7 @@ final class AppModel: ObservableObject {
     private let central: any BandCentralProtocol
     private let session: BandSession
     private let routeClient: VietmapRouteClient
+    private let placeClient: VietmapPlaceClient
     private let snapshotRenderer: VietmapSnapshotRenderer
     private let snapshotRender: @MainActor (VietmapSnapshotRequest) async throws -> VietmapSnapshotOutput
     private let cellRender: @Sendable (VietmapSnapshotRequest, VietmapSnapshotConfiguration, CorridorCell) async throws -> Data
@@ -180,6 +195,7 @@ final class AppModel: ObservableObject {
         central: any BandCentralProtocol,
         session: BandSession,
         routeClient: VietmapRouteClient,
+        placeClient: VietmapPlaceClient? = nil,
         snapshotRenderer: VietmapSnapshotRenderer,
         locationClient: ForegroundLocationClient,
         routeCardSession: (any RouteCardSessionSending)? = nil,
@@ -207,6 +223,7 @@ final class AppModel: ObservableObject {
         self.central = central
         self.session = session
         self.routeClient = routeClient
+        self.placeClient = placeClient ?? VietmapPlaceClient(transport: URLSessionHTTPTransport())
         self.snapshotRenderer = snapshotRenderer
         self.snapshotRender = snapshotRender ?? { try await snapshotRenderer.render($0) }
         let cpuRenderer = snapshotRenderer.backgroundRenderer
@@ -229,6 +246,8 @@ final class AppModel: ObservableObject {
         self.renderCoordinator = RouteCardRenderCoordinator(session: sender, transferWindow: 4)
         destinationLatitudeInput = defaults.string(forKey: "destinationLatitude") ?? ""
         destinationLongitudeInput = defaults.string(forKey: "destinationLongitude") ?? ""
+        destinationName = defaults.string(forKey: "destinationName") ?? ""
+        destinationNameOwner = defaults.string(forKey: "destinationNameOwner") ?? ""
         rememberedBand = bandStore.load()
         do { hasSavedKey = try keyStore.load() != nil }
         catch { errorMessage = "Không đọc được AuthKey trong Keychain." }
@@ -277,6 +296,41 @@ final class AppModel: ObservableObject {
         catch { errorMessage = "Không xóa được AuthKey khỏi Keychain." }
     }
 
+    // Band 9 fork: read the AuthKey from the Mi Fitness folder the user picked in Files.
+    func importMiFitnessKeys(from url: URL) {
+        errorMessage = nil
+        keyImportMessage = nil
+        importedKeyCandidates = []
+        do {
+            let keys = try MiFitnessKeyReader.load(from: url)
+            if keys.count == 1, let only = keys.first {
+                useImportedKey(only)
+            } else {
+                importedKeyCandidates = keys
+                keyImportMessage = "Tìm thấy \(keys.count) khóa. Chọn đúng band của bạn."
+            }
+        } catch MiFitnessKeyReader.Failure.noManifest {
+            keyImportMessage = "Không thấy VirtualDevice_registerList/manifest.sqlite. Hãy chọn đúng thư mục Mi Fitness trong “Trên iPhone”."
+        } catch MiFitnessKeyReader.Failure.noKeys(let details) {
+            keyImportMessage = "Không tìm thấy encryptKey. Mở Mi Fitness, đồng bộ band rồi thử lại. (\(details))"
+        } catch {
+            keyImportMessage = "Không đọc được dữ liệu Mi Fitness."
+        }
+    }
+
+    func useImportedKey(_ candidate: MiFitnessBandKey) {
+        errorMessage = nil
+        do {
+            try keyStore.save(AuthKey(hex: candidate.hex))
+            authKeyInput = ""
+            hasSavedKey = true
+            importedKeyCandidates = []
+            keyImportMessage = "Đã lưu AuthKey của \(candidate.label)."
+        } catch {
+            keyImportMessage = "Không lưu được AuthKey vào Keychain."
+        }
+    }
+
     func saveVietmapKey(_ kind: VietmapKeyKind) {
         errorMessage = nil
         do {
@@ -305,6 +359,137 @@ final class AppModel: ObservableObject {
         defaults.set(destinationLatitudeInput, forKey: "destinationLatitude")
         defaults.set(destinationLongitudeInput, forKey: "destinationLongitude")
         errorMessage = nil
+    }
+
+    // MARK: - Band 9 fork: destination search
+
+    /// The saved destination as the user should read it: the picked place, else its coordinates.
+    var destinationLabel: String? {
+        guard destination != nil else { return nil }
+        if !destinationName.isEmpty, destinationNameOwner == destinationCoordinateKey { return destinationName }
+        return destinationLatitudeInput + ", " + destinationLongitudeInput
+    }
+
+    private var destinationCoordinateKey: String { destinationLatitudeInput + "," + destinationLongitudeInput }
+
+    /// The search screen keeps GPS warm so nearby places rank first; it never starts navigation.
+    func placeSearchActive(_ active: Bool) {
+        placeSearchIsActive = active
+        if !active { cancelPlaceSearch() }
+        updateNavigationPrewarming()
+    }
+
+    func placeQueryChanged() {
+        placeSearchTask?.cancel()
+        placeSearchGeneration += 1
+        // New text supersedes a pick that is still being resolved.
+        resolvingPlaceID = nil
+        let owner = placeSearchGeneration
+        let text = placeQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.count >= VietmapPlaceClient.minimumQueryLength else {
+            placeSuggestions = []
+            placeSearchMessage = nil
+            isSearchingPlaces = false
+            return
+        }
+        guard let serviceKey = loadVietmapKey(.service) else {
+            placeSuggestions = []
+            isSearchingPlaces = false
+            placeSearchMessage = "Hãy lưu Vietmap Service/API key trong Cấu hình trước khi tìm."
+            return
+        }
+        let focus = locationClient.searchBiasLocation?.geoPoint
+        isSearchingPlaces = true
+        placeSearchTask = Task { @MainActor [weak self] in
+            // Debounce typing: one provider request per pause, never one per keystroke.
+            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+            guard let self, owner == placeSearchGeneration else { return }
+            do {
+                let found = try await placeClient.suggestions(text: text, focus: focus, serviceKey: serviceKey)
+                guard owner == placeSearchGeneration, !Task.isCancelled else { return }
+                placeSuggestions = found
+                placeSearchMessage = found.isEmpty ? "Không tìm thấy địa điểm phù hợp." : nil
+            } catch {
+                guard owner == placeSearchGeneration, !Task.isCancelled else { return }
+                placeSuggestions = []
+                placeSearchMessage = Self.placeSearchFailure(error)
+            }
+            isSearchingPlaces = false
+        }
+    }
+
+    /// Resolves the picked suggestion to coordinates and saves it as the destination.
+    func selectPlace(_ suggestion: PlaceSuggestion) async -> Bool {
+        guard !isNavigationRunning else {
+            placeSearchMessage = "Hãy dừng điều hướng trước khi đổi điểm đến."
+            return false
+        }
+        guard let serviceKey = loadVietmapKey(.service) else {
+            placeSearchMessage = "Hãy lưu Vietmap Service/API key trong Cấu hình trước khi tìm."
+            return false
+        }
+        placeSearchTask?.cancel()
+        placeSearchGeneration += 1
+        let owner = placeSearchGeneration
+        isSearchingPlaces = false
+        placeSearchMessage = nil
+        resolvingPlaceID = suggestion.id
+        defer { if owner == placeSearchGeneration { resolvingPlaceID = nil } }
+        do {
+            let place = try await placeClient.place(refID: suggestion.refID, serviceKey: serviceKey)
+            guard owner == placeSearchGeneration else { return false }
+            setDestination(place.coordinate, name: suggestion.display.isEmpty ? place.display : suggestion.display)
+            placeQuery = ""
+            placeSuggestions = []
+            return true
+        } catch {
+            guard owner == placeSearchGeneration else { return false }
+            placeSearchMessage = Self.placeSearchFailure(error)
+            return false
+        }
+    }
+
+    private func setDestination(_ point: GeoPoint, name: String) {
+        destinationLatitudeInput = Self.coordinateText(point.latitude)
+        destinationLongitudeInput = Self.coordinateText(point.longitude)
+        destinationName = name
+        destinationNameOwner = destinationCoordinateKey
+        defaults.set(destinationName, forKey: "destinationName")
+        defaults.set(destinationNameOwner, forKey: "destinationNameOwner")
+        saveDestination()
+    }
+
+    private func cancelPlaceSearch() {
+        placeSearchTask?.cancel()
+        placeSearchTask = nil
+        placeSearchGeneration += 1
+        isSearchingPlaces = false
+        resolvingPlaceID = nil
+    }
+
+    private static func coordinateText(_ value: Double) -> String {
+        String(format: "%.6f", locale: Locale(identifier: "en_US_POSIX"), value)
+    }
+
+    // The provider key never appears in these messages or in any log line.
+    private static func placeSearchFailure(_ error: Swift.Error) -> String {
+        guard let failure = error as? VietmapPlaceClient.Error else {
+            return "Không kết nối được Vietmap. Kiểm tra mạng rồi thử lại."
+        }
+        switch failure {
+        case .httpStatus(401):
+            return "Vietmap từ chối API key (401). Kiểm tra Service/API key trong Cấu hình."
+        case .httpStatus(423):
+            return "Vietmap báo hết hạn mức hoặc key chưa bật dịch vụ tìm kiếm (423). Cần Service key, không phải TileMap key."
+        case .httpStatus(429):
+            return "Đang tìm quá nhanh (429). Chờ vài giây rồi thử lại."
+        case let .httpStatus(code):
+            return "Vietmap trả lỗi HTTP \(code)."
+        case .invalidResponse:
+            return "Vietmap trả dữ liệu không đọc được."
+        case .invalidRequest:
+            return "Từ khóa tìm kiếm không hợp lệ."
+        }
     }
 
     func scan() async {
@@ -391,7 +576,7 @@ final class AppModel: ObservableObject {
         automaticDraining = false
         automaticZoomOverride = fullFlow ? 17 : nil
         navigationReplay = replayFactory(fullFlow)
-        automaticTestStatus = "Đang kiểm tra RPK 0.6.24 (39)…"
+        automaticTestStatus = "Đang kiểm tra RPK 0.7.0 (40)…"
         locationClient.stopPrewarming()
         locationClient.stop()
         locationNeedsSettings = false
@@ -436,7 +621,7 @@ final class AppModel: ObservableObject {
         guard let destination = automatic ? (automaticFullFlow ? NavigationReplay.fullFlowRoute.points.last : NavigationReplay.destination) : destination,
               let serviceKey = loadVietmapKey(.service) else {
             navigationState = .failed("CONFIG_MISSING")
-            errorMessage = "Navigation Failed (CONFIG_MISSING). Hãy lưu tọa độ đích và Service/API key."
+            errorMessage = "Navigation Failed (CONFIG_MISSING). Hãy chọn điểm đến và lưu Service/API key."
             logNavigation("navigation.rejected", "reason=CONFIG_MISSING")
             if automatic { rejectAutomaticTest("CONFIG_MISSING") }
             else { performanceTrace.end(reason: "rejected-config-missing") }
@@ -549,7 +734,7 @@ final class AppModel: ObservableObject {
         stopNavigation(reason: code)
         navigationState = .failed(code)
         errorMessage = code == "TEST_RPK_MISMATCH"
-            ? "Band báo \(observedRPK). Test cần RPK 0.6.24 (39); hãy cài đúng file rồi mở lại app Band."
+            ? "Band báo \(observedRPK). Test cần RPK 0.7.0 (40); hãy cài đúng file rồi mở lại app Band."
             : "Test chưa bắt đầu (\(code)). Log đã được giữ để kiểm tra."
     }
 
@@ -719,7 +904,9 @@ final class AppModel: ObservableObject {
             if let key = loadVietmapKey(.tileMap) { snapshotRenderer.prewarm(tileMapKey: key, owner: navigationGeneration) }
             else { snapshotRenderer.stopPrewarming() }
         } else {
-            locationClient.stopPrewarming()
+            // Band 9 fork: the destination search only needs a rough position to rank nearby places first.
+            if placeSearchIsActive, navigationReplay == nil, applicationState == "active" { locationClient.startPrewarming() }
+            else { locationClient.stopPrewarming() }
             snapshotRenderer.stopPrewarming()
         }
     }
@@ -888,7 +1075,7 @@ final class AppModel: ObservableObject {
                 let nextManeuverVisible = instruction.flatMap {
                     route.points.indices.contains($0.interval.upperBound)
                         ? activeSnapshotConfiguration?.point(for: route.points[$0.interval.upperBound]) : nil
-                }.map { (0..<212).contains(Int($0.x)) && (0..<520).contains(Int($0.y)) } ?? false
+                }.map { (0..<192).contains(Int($0.x)) && (0..<490).contains(Int($0.y)) } ?? false
                 let refreshContext = SnapshotRefreshContext(
                     marker: markerPoint.map { ScreenPoint(x: Int($0.x.rounded()), y: Int($0.y.rounded())) },
                     safeViewport: SnapshotRefreshPolicy.defaultSafeViewport,
@@ -1030,7 +1217,7 @@ final class AppModel: ObservableObject {
             "layers=\(snapshot.retainedFillLayers)/\(snapshot.retainedLineLayers)/\(snapshot.retainedSymbolLayers) " +
             "styleMs=\(snapshot.styleLoadMilliseconds) snapshotMs=\(snapshot.snapshotMilliseconds) encodeMs=\(encoded.durationMilliseconds)"
         )
-        let safeMask = BandDisplaySafeMask.smartBand10PhotoEstimate
+        let safeMask = BandDisplaySafeMask.current
         let marker = Self.fixedNavigationMarker
         let destination = destinationPresentation(
             status: .navigating,
@@ -1296,7 +1483,7 @@ final class AppModel: ObservableObject {
 
     private func corridorViewport(_ request: SnapshotRefreshRequest, plane: VietmapSnapshotConfiguration) throws -> CorridorViewport {
         let point = plane.point(for: request.progress.matchedLocation ?? request.location.geoPoint)
-        let x = (106 - point.x).rounded(), y = (374 - point.y).rounded()
+        let x = (96 - point.x).rounded(), y = (353 - point.y).rounded()
         guard x.isFinite, y.isFinite, abs(x) <= 32768, abs(y) <= 32768 else { throw CorridorViewport.Error.invalidOffset }
         return try CorridorViewport(x: Int(x), y: Int(y))
     }
@@ -1364,9 +1551,9 @@ final class AppModel: ObservableObject {
                       owner == corridorGeneration, !Task.isCancelled {
                     pendingCorridorView = nil
                     guard let view = try? corridorViewport(fix, plane: plane) else { fallbackCorridor(fix, code: "offset"); return }
-                    let config = plane.window(CGRect(x: -view.x, y: -view.y, width: 212, height: 520))
+                    let config = plane.window(CGRect(x: -view.x, y: -view.y, width: 192, height: 490))
                     let destination = destinationPresentation(status: .navigating, marker: Self.fixedNavigationMarker,
-                        mask: .smartBand10PhotoEstimate, configuration: config)
+                        mask: .current, configuration: config)
                     let sent = await corridorLink.sendView(view, destinationMode: destination.mode,
                         destination: destination.point, fixTimestamp: fix.location.timestamp)
                     guard owner == corridorGeneration, !Task.isCancelled else { return }
@@ -1462,7 +1649,7 @@ final class AppModel: ObservableObject {
     private func corridorDisplayed(_ view: CorridorViewport, sequence: Int) {
         guard let plane = corridorPlane, let timestamp = corridorLink.displayedFixTimestamp else { return }
         updateCorridorPreview()
-        activeSnapshotConfiguration = plane.window(CGRect(x: -view.x, y: -view.y, width: 212, height: 520))
+        activeSnapshotConfiguration = plane.window(CGRect(x: -view.x, y: -view.y, width: 192, height: 490))
         displayedFixTimestamp = timestamp
         performanceFixes.confirmed(timestamp: timestamp, mode: "corridor", appState: applicationState,
             scene: activeSceneID, epoch: corridorLink.epoch, viewSequence: sequence)
@@ -1599,7 +1786,7 @@ final class AppModel: ObservableObject {
                 let version: String = { if case let .string(v)? = body["versionName"] { return v }; return "unknown" }()
                 observedRPK = "\(version) (\(Int(build)))"
             }
-            probeRPKMatches = body["rpk"] == .number(39) && body["versionName"] == .string("0.6.24")
+            probeRPKMatches = body["rpk"] == .number(40) && body["versionName"] == .string("0.7.0")
             if automaticPreflight && !probeRPKMatches {
                 rejectAutomaticTest("TEST_RPK_MISMATCH")
                 return
@@ -1660,7 +1847,7 @@ final class AppModel: ObservableObject {
             horizontalAccuracyMeters: horizontalAccuracyMeters
         )
         let instruction = selection?.instruction ?? route.instructions.first { $0.interval.upperBound >= progress.pointIndex }
-        let safeMask = BandDisplaySafeMask.smartBand10PhotoEstimate
+        let safeMask = BandDisplaySafeMask.current
         let marker = Self.fixedNavigationMarker
         let destination = destinationPresentation(status: status, marker: marker, mask: safeMask)
         updateSequence += 1

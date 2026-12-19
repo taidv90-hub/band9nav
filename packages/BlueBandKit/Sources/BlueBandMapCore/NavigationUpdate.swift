@@ -54,7 +54,7 @@ public struct NavigationUpdate: Equatable, Sendable {
         } else {
             let width = destinationMode == .visible ? 28 : 24
             let height = destinationMode == .visible ? 34 : 24
-            let baseMask = BandDisplaySafeMask.smartBand10PhotoEstimate
+            let baseMask = BandDisplaySafeMask.current
             let mask = destinationMode == .edge ? baseMask.destinationEdge : baseMask
             guard mask.contains(
                 center: ScreenPoint(x: destinationX, y: destinationY),

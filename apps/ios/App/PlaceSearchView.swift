@@ -1,0 +1,80 @@
+import Foundation
+import SwiftUI
+import BlueBandMapCore
+
+// Band 9 fork: pick the destination by name or address instead of typing coordinates.
+// Suggestions come from Vietmap Autocomplete v4; the chosen one is resolved by Place v4.
+struct PlaceSearchView: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let message = model.placeSearchMessage {
+                    Section {
+                        Text(message).font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                Section {
+                    ForEach(model.placeSuggestions) { suggestion in
+                        Button {
+                            Task { if await model.selectPlace(suggestion) { dismiss() } }
+                        } label: {
+                            suggestionRow(suggestion)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(model.resolvingPlaceID != nil)
+                    }
+                    if model.placeSuggestions.isEmpty, model.placeSearchMessage == nil {
+                        Text(model.isSearchingPlaces ? "Đang tìm…" : "Gõ ít nhất 2 ký tự, ví dụ “chợ Bến Thành” hoặc “197 Trần Phú”.")
+                            .foregroundStyle(.secondary)
+                    }
+                } footer: {
+                    Text("Kết quả từ Vietmap, ưu tiên nơi gần bạn khi đã có GPS. Chạm một kết quả để đặt làm điểm đến.")
+                }
+            }
+            .navigationTitle("Tìm điểm đến")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(
+                text: $model.placeQuery,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "Tên địa điểm hoặc địa chỉ"
+            )
+            .autocorrectionDisabled()
+            .onChange(of: model.placeQuery) { _, _ in model.placeQueryChanged() }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Đóng") { dismiss() }
+                }
+            }
+            .onAppear { model.placeSearchActive(true) }
+            .onDisappear { model.placeSearchActive(false) }
+        }
+    }
+
+    private func suggestionRow(_ suggestion: PlaceSuggestion) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(suggestion.name.isEmpty ? suggestion.display : suggestion.name)
+                if !suggestion.address.isEmpty {
+                    Text(suggestion.address).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if model.resolvingPlaceID == suggestion.id {
+                ProgressView()
+            } else if let meters = suggestion.distanceMeters {
+                Text(placeDistanceText(meters)).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// "850 m" below one kilometre, otherwise "2,5 km".
+func placeDistanceText(_ meters: Double) -> String {
+    guard meters.isFinite, meters >= 0 else { return "" }
+    if meters < 1_000 { return "\(Int(meters.rounded())) m" }
+    return String(format: "%.1f km", locale: Locale(identifier: "vi_VN"), meters / 1_000)
+}

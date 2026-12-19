@@ -309,8 +309,8 @@ actor VietmapCPURenderer {
         context.scaleBy(x: scale, y: -scale)
         context.setFillColor(VietmapDarkStyle.color(id: "background", type: "background").cgColor)
         context.fill(CGRect(origin: .zero, size: size))
-        let fullFrame = !baseOnly && size == CGSize(width: 212, height: 520)
-        var occupied = fullFrame ? [CGRect(x: 75, y: 481, width: 62, height: 18)] : [], names = Set<String>()
+        let fullFrame = !baseOnly && size == CGSize(width: 192, height: 490)
+        var occupied = fullFrame ? [CGRect(x: 65, y: 451, width: 62, height: 18)] : [], names = Set<String>()
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
         let centerWorld = configuration.worldPoint(for: center)
         let labelBounds = CGRect(x: 4, y: 4, width: size.width - 8, height: size.height - (fullFrame ? 22 : 8))
@@ -404,7 +404,7 @@ actor VietmapCPURenderer {
         }
         context.setAlpha(1)
         if !baseOnly { VietmapRouteOverlay.draw(request, context: context, project: configuration.point(for:)) }
-        if fullFrame { drawText("© Vietmap", at: CGPoint(x: 106, y: 490), angle: 0, size: 9, context: context) }
+        if fullFrame { drawText("© Vietmap", at: CGPoint(x: 96, y: 460), angle: 0, size: 9, context: context) }
         guard let image = context.makeImage() else { throw VietmapSnapshotRenderer.Error.imageUnavailable }
         observer?("map.cpu.draw", ["durationMs": .number((ProcessInfo.processInfo.systemUptime - started) * 1000),
             "features": .number(Double(visited)), "culled": .number(Double(culled)),

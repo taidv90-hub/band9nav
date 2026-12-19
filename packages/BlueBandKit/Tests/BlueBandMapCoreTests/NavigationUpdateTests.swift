@@ -4,16 +4,16 @@ import BlueBandCore
 
 final class NavigationUpdateTests: XCTestCase {
     func testDirectionalRoundaboutPreviewRetainsGeometryDirection() throws {
-        let json = Data(#"{"maneuver":"roundabout","roundaboutExit":2,"roundaboutDirection":"straight","distanceMeters":80,"street":"Road","x":106,"y":374,"headingBucket":0,"destinationMode":"hidden","destinationX":0,"destinationY":0}"#.utf8)
+        let json = Data(#"{"maneuver":"roundabout","roundaboutExit":2,"roundaboutDirection":"straight","distanceMeters":80,"street":"Road","x":96,"y":353,"headingBucket":0,"destinationMode":"hidden","destinationX":0,"destinationY":0}"#.utf8)
         let preview = try JSONDecoder().decode(RenderNavigationPreview.self, from: json)
         XCTAssertEqual(preview.jsonBody()["roundaboutDirection"], .string("straight"))
         for direction in [NavigationManeuver.straight, .left, .right, .uTurn, .arrive, .roundabout] {
             for maneuver in [NavigationManeuver.roundabout, .right] {
-                let update = try NavigationUpdate(scene: "scene-1", seq: 1, x: 106, y: 374,
+                let update = try NavigationUpdate(scene: "scene-1", seq: 1, x: 96, y: 353,
                     maneuver: maneuver, distanceMeters: 80, street: "Road", status: .navigating,
                     roundaboutExit: 2, roundaboutDirection: direction)
                 let preview = try RenderNavigationPreview(maneuver: maneuver, distanceMeters: 80,
-                    street: "Road", x: 106, y: 374, headingBucket: 0, destinationMode: .hidden,
+                    street: "Road", x: 96, y: 353, headingBucket: 0, destinationMode: .hidden,
                     destinationX: 0, destinationY: 0, roundaboutExit: 2, roundaboutDirection: direction)
                 let valid = maneuver == .roundabout && [.straight, .left, .right, .uTurn].contains(direction)
                 let expected: JSONValue? = valid ? .string(direction.rawValue) : nil
@@ -27,11 +27,11 @@ final class NavigationUpdateTests: XCTestCase {
 
     func testRoundaboutExitUsesTheSameBoundedValueInPreviewAndLiveUpdate() throws {
         for exit in [nil, 1, 2, 12, 0, 13] as [Int?] {
-            let update = try NavigationUpdate(scene: "scene", seq: 1, x: 106, y: 374,
+            let update = try NavigationUpdate(scene: "scene", seq: 1, x: 96, y: 353,
                 maneuver: .roundabout, distanceMeters: 80, street: "Nguyễn Khuyến", status: .navigating,
                 roundaboutExit: exit)
             let preview = try RenderNavigationPreview(maneuver: .roundabout, distanceMeters: 80,
-                street: "Nguyễn Khuyến", x: 106, y: 374, headingBucket: 0,
+                street: "Nguyễn Khuyến", x: 96, y: 353, headingBucket: 0,
                 destinationMode: .hidden, destinationX: 0, destinationY: 0, roundaboutExit: exit)
             let expected: JSONValue? = exit.flatMap { (1...12).contains($0) ? .number(Double($0)) : nil }
             XCTAssertEqual(update.jsonBody()["roundaboutExit"], expected)
@@ -41,7 +41,7 @@ final class NavigationUpdateTests: XCTestCase {
 
     func testBodyIsBoundedAndUsesStableFields() throws {
         let update = try NavigationUpdate(
-            scene: "scene-0123456789", seq: 7, x: 106, y: 320,
+            scene: "scene-0123456789", seq: 7, x: 96, y: 320,
             maneuver: .right, headingBucket: 7, distanceMeters: 180,
             street: String(repeating: "Đ", count: 40), status: .navigating,
             destinationMode: .edge, destinationX: 178, destinationY: 220
@@ -60,31 +60,31 @@ final class NavigationUpdateTests: XCTestCase {
     }
 
     func testDestinationFieldsAreAtomicAndBounded() {
-        let edge = BandDisplaySafeMask.smartBand10PhotoEstimate.destinationEdge.destinationEdgePoint(
-            from: ScreenPoint(x: 106, y: 374), toward: ScreenPoint(x: 500, y: 260)
+        let edge = BandDisplaySafeMask.current.destinationEdge.destinationEdgePoint(
+            from: ScreenPoint(x: 96, y: 353), toward: ScreenPoint(x: 500, y: 245)
         )
         XCTAssertNoThrow(try NavigationUpdate(
-            scene: "scene", seq: 0, x: 106, y: 320, maneuver: .straight,
+            scene: "scene", seq: 0, x: 96, y: 320, maneuver: .straight,
             distanceMeters: 0, street: "", status: .navigating,
-            destinationMode: .visible, destinationX: 106, destinationY: 120
+            destinationMode: .visible, destinationX: 96, destinationY: 120
         ))
         XCTAssertThrowsError(try NavigationUpdate(
-            scene: "scene", seq: 0, x: 106, y: 320, maneuver: .straight,
+            scene: "scene", seq: 0, x: 96, y: 320, maneuver: .straight,
             distanceMeters: 0, street: "", status: .navigating,
             destinationMode: .hidden, destinationX: 1, destinationY: 0
         ))
         XCTAssertThrowsError(try NavigationUpdate(
-            scene: "scene", seq: 0, x: 106, y: 320, maneuver: .straight,
+            scene: "scene", seq: 0, x: 96, y: 320, maneuver: .straight,
             distanceMeters: 0, street: "", status: .navigating,
-            destinationMode: .edge, destinationX: 212, destinationY: 120
+            destinationMode: .edge, destinationX: 192, destinationY: 120
         ))
         XCTAssertNoThrow(try NavigationUpdate(
-            scene: "scene", seq: 0, x: 106, y: 320, maneuver: .straight,
+            scene: "scene", seq: 0, x: 96, y: 320, maneuver: .straight,
             distanceMeters: 0, street: "", status: .navigating,
             destinationMode: .edge, destinationX: edge.x, destinationY: edge.y
         ))
         XCTAssertThrowsError(try NavigationUpdate(
-            scene: "scene", seq: 0, x: 106, y: 320, maneuver: .straight,
+            scene: "scene", seq: 0, x: 96, y: 320, maneuver: .straight,
             distanceMeters: 0, street: "", status: .navigating,
             destinationMode: .visible, destinationX: edge.x, destinationY: edge.y
         ))
@@ -92,23 +92,23 @@ final class NavigationUpdateTests: XCTestCase {
 
     func testRejectsInvalidSceneSequenceAndMarker() {
         XCTAssertNoThrow(try NavigationUpdate(
-            scene: "scene", seq: 0, x: 211, y: 519, maneuver: .straight,
+            scene: "scene", seq: 0, x: 191, y: 489, maneuver: .straight,
             headingBucket: 7, distanceMeters: 0, street: "", status: .navigating
         ))
         XCTAssertThrowsError(try NavigationUpdate(
-            scene: "", seq: 0, x: 106, y: 320, maneuver: .straight,
+            scene: "", seq: 0, x: 96, y: 320, maneuver: .straight,
             headingBucket: 0, distanceMeters: 0, street: "", status: .navigating
         ))
         XCTAssertThrowsError(try NavigationUpdate(
-            scene: "scene", seq: -1, x: 212, y: 320, maneuver: .straight,
+            scene: "scene", seq: -1, x: 192, y: 320, maneuver: .straight,
             headingBucket: 0, distanceMeters: 0, street: "", status: .navigating
         ))
         XCTAssertThrowsError(try NavigationUpdate(
-            scene: "scene", seq: 0, x: 106, y: 520, maneuver: .straight,
+            scene: "scene", seq: 0, x: 96, y: 490, maneuver: .straight,
             headingBucket: 0, distanceMeters: 0, street: "", status: .navigating
         ))
         XCTAssertThrowsError(try NavigationUpdate(
-            scene: "scene", seq: 0, x: 106, y: 320, maneuver: .straight,
+            scene: "scene", seq: 0, x: 96, y: 320, maneuver: .straight,
             headingBucket: 8, distanceMeters: 0, street: "", status: .navigating
         ))
     }
@@ -128,7 +128,7 @@ final class NavigationUpdateTests: XCTestCase {
 
     private func update(seq: Int) throws -> NavigationUpdate {
         try NavigationUpdate(
-            scene: "scene", seq: seq, x: 106, y: 320, maneuver: .straight,
+            scene: "scene", seq: seq, x: 96, y: 320, maneuver: .straight,
             headingBucket: 0, distanceMeters: 100, street: "Road", status: .navigating
         )
     }

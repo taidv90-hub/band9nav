@@ -8,8 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    CURRENT_PROJECT_VERSION: 45
-    MARKETING_VERSION: 0.5.29
+    CURRENT_PROJECT_VERSION: 46
+    MARKETING_VERSION: 0.6.0
 
 packages:
   BlueBandKit:
@@ -44,7 +44,7 @@ targets:
         CFBundleDisplayName: BlueBandMap
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        NSBluetoothAlwaysUsageDescription: BlueBandMap uses Bluetooth during active navigation to keep your Xiaomi Smart Band 10 guidance current.
+        NSBluetoothAlwaysUsageDescription: BlueBandMap uses Bluetooth during active navigation to keep your Xiaomi Smart Band guidance current.
         NSLocationWhenInUseUsageDescription: BlueBandMap uses your location during active navigation, including while iPhone is locked, to keep guidance current on your band.
         NSLocationTemporaryUsageDescriptionDictionary:
           Navigation: Precise location is needed to follow your route and update turns on your band while navigating.

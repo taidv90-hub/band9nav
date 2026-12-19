@@ -92,4 +92,58 @@ final class BandDisplaySafeMaskTests: XCTestCase {
             resourceWidth: 24, resourceHeight: 24
         ))
     }
+
+    // MARK: - Band 9 fork (192x490)
+
+    func testProductionMaskIsTheBand9PanelAndMatchesTheRenderViewport() {
+        let mask = BandDisplaySafeMask.current
+
+        XCTAssertEqual(mask, .smartBand9Estimate)
+        XCTAssertEqual(mask.width, RenderProtocol.viewportWidth)
+        XCTAssertEqual(mask.height, RenderProtocol.viewportHeight)
+        XCTAssertEqual(mask.width, 192)
+        XCTAssertEqual(mask.height, 490)
+    }
+
+    func testBand9CapsuleRejectsTopCornerAndKeepsCenterAndFixedMarker() {
+        let mask = BandDisplaySafeMask.smartBand9Estimate
+
+        XCTAssertTrue(mask.contains(center: ScreenPoint(x: 96, y: 40), resourceWidth: 20, resourceHeight: 20))
+        XCTAssertFalse(mask.contains(center: ScreenPoint(x: 30, y: 40), resourceWidth: 20, resourceHeight: 20))
+        XCTAssertTrue(mask.contains(center: ScreenPoint(x: 96, y: 353), resourceWidth: 30, resourceHeight: 38))
+    }
+
+    func testBand9EdgeIndicatorClampsToCurvedContourInAllDirections() {
+        let mask = BandDisplaySafeMask.smartBand9Estimate
+        let origin = ScreenPoint(x: 96, y: 353)
+        let targets = [
+            ScreenPoint(x: 96, y: -500), ScreenPoint(x: 500, y: -500),
+            ScreenPoint(x: 500, y: 353), ScreenPoint(x: 500, y: 900),
+            ScreenPoint(x: 96, y: 900), ScreenPoint(x: -500, y: 900),
+            ScreenPoint(x: -500, y: 353), ScreenPoint(x: -500, y: -500),
+        ]
+
+        for target in targets {
+            let point = mask.edgePoint(from: origin, toward: target, resourceWidth: 20, resourceHeight: 20)
+            XCTAssertTrue(mask.contains(center: point, resourceWidth: 20, resourceHeight: 20), "unsafe edge point for \(target)")
+        }
+        XCTAssertGreaterThan(mask.edgePoint(from: origin, toward: targets[1], resourceWidth: 20, resourceHeight: 20).x, 96)
+        XCTAssertLessThan(mask.edgePoint(from: origin, toward: targets[1], resourceWidth: 20, resourceHeight: 20).y, origin.y)
+    }
+
+    func testBand9DestinationEdgeMaskReachesStraightEdgeAndKeepsCurvedCornersContained() {
+        let mask = BandDisplaySafeMask.smartBand9Estimate.destinationEdge
+        let origin = ScreenPoint(x: 96, y: 353)
+        let left = mask.destinationEdgePoint(from: origin, toward: ScreenPoint(x: -500, y: 353))
+        let right = mask.destinationEdgePoint(from: origin, toward: ScreenPoint(x: 500, y: 353))
+        let corner = mask.destinationEdgePoint(from: origin, toward: ScreenPoint(x: -500, y: -500))
+
+        XCTAssertEqual(left.x, 12)
+        XCTAssertEqual(right.x, 180)
+        XCTAssertTrue(mask.contains(center: corner, resourceWidth: 24, resourceHeight: 24))
+        XCTAssertFalse(mask.contains(
+            center: ScreenPoint(x: corner.x - 1, y: corner.y - 1),
+            resourceWidth: 24, resourceHeight: 24
+        ))
+    }
 }

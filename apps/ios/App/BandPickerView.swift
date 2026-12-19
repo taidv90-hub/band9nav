@@ -26,9 +26,9 @@ struct BandPickerView: View {
                             .foregroundStyle(.secondary)
                     }
                 } header: {
-                    Text("Xiaomi Smart Band 10")
+                    Text("Xiaomi Smart Band 9")
                 } footer: {
-                    Text("Chỉ chọn Band 10. Mi Fitness phải đóng trong lúc BlueBandMap giữ phiên Xiaomi.")
+                    Text("Chỉ chọn Band 9 của bạn. Mi Fitness phải đóng trong lúc BlueBandMap giữ phiên Xiaomi.")
                 }
 
                 Section {

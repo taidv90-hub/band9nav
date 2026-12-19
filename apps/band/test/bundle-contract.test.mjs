@@ -25,14 +25,14 @@ function rgbaPixels(png) {
   }
 }
 
-test("manifest pins BlueBandMap identity and a single Band 10 page", async () => {
+test("manifest pins BlueBandMap identity and a single Band 9 page", async () => {
   const manifest = JSON.parse(await readFile(new URL("src/manifest.json", root), "utf8"))
   assert.equal(manifest.package, "dev.lordierclaw.bluebandmap.band")
   assert.equal(manifest.name, "BlueBandMap")
-  assert.equal(manifest.versionName, "0.6.24")
-  assert.equal(manifest.versionCode, 39)
+  assert.equal(manifest.versionName, "0.7.0")
+  assert.equal(manifest.versionCode, 40)
   assert.equal(manifest.minAPILevel, 1)
-  assert.equal(manifest.config.designWidth, 212)
+  assert.equal(manifest.config.designWidth, 192)
   assert.deepEqual(Object.keys(manifest.router.pages), ["pages/index"])
   assert.deepEqual(manifest.features, [
     { name: "system.interconnect" },
@@ -54,20 +54,20 @@ test("page follows one-instance lifecycle and v1 envelope contract", async () =>
   assert.match(page, /MAX_ENVELOPE_BYTES:\s*1024/)
   assert.match(page, /MAX_RECENT_IDS:\s*64/)
   assert.match(page, /MAX_ASSET_BYTES:\s*8192/)
-  assert.match(page, /MAP_WIDTH:\s*212/)
-  assert.match(page, /MAP_HEIGHT:\s*520/)
+  assert.match(page, /MAP_WIDTH:\s*192/)
+  assert.match(page, /MAP_HEIGHT:\s*490/)
   assert.match(page, /import interconnect from ["']@system\.interconnect["']/)
   assert.match(page, /import file from ["']@system\.file["']/)
   assert.doesNotMatch(page, /@system\.crypto|crypto\.atob|crypto\.hashDigest/)
   assert.doesNotMatch(page, /transform:rotate\(|transform-origin:/)
   assert.doesNotMatch(page, /transform:\s*JSON\.stringify\(\{\s*rotate:/)
-  assert.match(page, /RPK 0\.6\.24/)
+  assert.match(page, /RPK 0\.7\.0/)
   assert.doesNotMatch(page, /<input[^>]+\/>|class="diagnostics"|ECHO PING|CLEAR EVENTS/)
   assert.match(page, /<image[^>]+for="\{\{ mapImages \}\}"[^>]+tid="token"[^>]+src="\{\{ \$item\.uri \}\}"[^>]+@complete="mapComplete\(\$item\.token\)"[^>]+@error="mapError\(\$item\.token\)"[^>]+\/>/)
   assert.doesNotMatch(page, /<image[^>]+for="\{\{ renderItems \}\}"/)
   assert.doesNotMatch(page, /<image[^>]+object-fit=/)
   assert.match(page, /\.map\s*\{[^}]*object-fit:\s*contain;/s)
-  assert.match(page, /\.map-frame\s*\{[^}]*width:\s*212px;[^}]*height:\s*520px;/s)
+  assert.match(page, /\.map-frame\s*\{[^}]*width:\s*192px;[^}]*height:\s*490px;/s)
   assert.doesNotMatch(page, /nav-shade\.png|class="nav-shade"|class="nav-panel(?:-shadow)?"/)
   assert.match(page, /navMarkerPath:\s*["']\/common\/marker-cursor-v4\.png["']/)
   assert.doesNotMatch(page, /marker-cursor-v3\.png/)
@@ -77,20 +77,20 @@ test("page follows one-instance lifecycle and v1 envelope contract", async () =>
   assert.match(page, /<image class="nav-destination"[^>]+src="\{\{ navDestinationPath \}\}"/)
   assert.match(page, /safeMaskContains/)
   assert.doesNotMatch(page, /<div class="nav-marker"/)
-  assert.match(page, /\.nav-header\s*\{[^}]*left:\s*0;[^}]*top:\s*0;[^}]*width:\s*212px;[^}]*height:\s*96px;/s)
+  assert.match(page, /\.nav-header\s*\{[^}]*left:\s*0;[^}]*top:\s*0;[^}]*width:\s*192px;[^}]*height:\s*102px;/s)
   assert.doesNotMatch(page, /box-shadow\s*:/)
   assert.doesNotMatch(page, /linear-gradient\s*\(/)
   assert.doesNotMatch(page, /\.nav-panel(?:-shadow)?\s*\{/)
   assert.match(page, /statusVisible:\s*body\.status\s*!==\s*["']navigating["']/)
   assert.match(page, /navStatus\s*=\s*["']LOADING MAP["']/)
   assert.match(page, /if \(!this\.confirmedMap\) \{[\s\S]*this\.navStatus = "LOADING MAP"/)
-  assert.match(page, /\.nav-arrow\s*\{[^}]*left:\s*32px;[^}]*top:\s*28px;[^}]*width:\s*44px;[^}]*height:\s*56px;/s)
-  assert.match(page, /\.nav-distance\s*\{[^}]*left:\s*78px;[^}]*top:\s*26px;[^}]*width:\s*88px;[^}]*text-align:\s*center;/s,
+  assert.match(page, /\.nav-arrow\s*\{[^}]*left:\s*22px;[^}]*top:\s*34px;[^}]*width:\s*44px;[^}]*height:\s*56px;/s)
+  assert.match(page, /\.nav-distance\s*\{[^}]*left:\s*68px;[^}]*top:\s*32px;[^}]*width:\s*88px;[^}]*text-align:\s*center;/s,
     "keep the distance inside its accepted top capsule footprint")
-  assert.match(page, /\.nav-street\s*\{[^}]*left:\s*72px;[^}]*top:\s*60px;[^}]*width:\s*100px;/s)
+  assert.match(page, /\.nav-street\s*\{[^}]*left:\s*62px;[^}]*top:\s*66px;[^}]*width:\s*100px;/s)
   assert.match(page, /\.nav-street\s*\{[^}]*text-align:\s*center;/s,
     "short names such as Yên Bình must share the distance label's center")
-  assert.match(page, /\.nav-status\s*\{[^}]*left:\s*72px;[^}]*top:\s*80px;[^}]*width:\s*94px;/s)
+  assert.match(page, /\.nav-status\s*\{[^}]*left:\s*62px;[^}]*top:\s*86px;[^}]*width:\s*94px;/s)
   assert.match(page, /\.nav-marker\s*\{[^}]*width:\s*30px;[^}]*height:\s*38px;/s)
 })
 
@@ -170,12 +170,14 @@ test("destination edge icons are contained 24px two-colour RGBA chevrons", async
 test("normal npm build keeps the Band entry firmware-safe", { timeout: 120000 }, async () => {
   const result = spawnSync("npm", ["run", "build"], {
     cwd: fileURLToPath(root),
-    encoding: "utf8"
+    encoding: "utf8",
+    // npm is a .cmd shim on Windows, which Node refuses to spawn without a shell.
+    shell: process.platform === "win32"
   })
   const diagnostics = result.stdout + result.stderr
   assert.equal(result.status, 0, diagnostics)
   assert.doesNotMatch(diagnostics, /unsupport(?:ed)? attribute|unsupported (?:attribute|property)/i)
-  assert.match(result.stdout, /verified .*\.0\.6\.24\.rpk/)
+  assert.match(result.stdout, /verified .*\.0\.7\.0\.rpk/)
 
   const compiledEntry = await readFile(new URL("build/pages/index/index.js", root), "utf8")
   assert.equal(/\.\/src\/common\//.test(compiledEntry), false,

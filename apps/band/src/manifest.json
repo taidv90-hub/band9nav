@@ -1,8 +1,8 @@
 {
   "package": "dev.lordierclaw.bluebandmap.band",
   "name": "BlueBandMap",
-  "versionName": "0.6.24",
-  "versionCode": 39,
+  "versionName": "0.7.0",
+  "versionCode": 40,
   "minAPILevel": 1,
   "minPlatformVersion": 1000,
   "icon": "/common/icon.png",
@@ -11,7 +11,7 @@
     { "name": "system.interconnect" },
     { "name": "system.file" }
   ],
-  "config": { "logLevel": "off", "designWidth": 212 },
+  "config": { "logLevel": "off", "designWidth": 192 },
   "router": {
     "entry": "pages/index",
     "pages": { "pages/index": { "component": "index" } }

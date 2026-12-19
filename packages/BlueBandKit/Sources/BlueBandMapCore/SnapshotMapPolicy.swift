@@ -111,7 +111,7 @@ public struct SnapshotRefreshContext: Equatable, Sendable {
 }
 
 public enum SnapshotRefreshPolicy {
-    public static let defaultSafeViewport = ScreenRect(x: 36, y: 144, width: 140, height: 320)
+    public static let defaultSafeViewport = ScreenRect(x: 36, y: 150, width: 120, height: 284)
     public static let minimumRefreshSeconds = 1.0
     public static let movementMeters = 1.0
 

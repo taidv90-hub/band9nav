@@ -140,8 +140,8 @@ final class RenderRunTests: XCTestCase {
             sceneID: "scene-0123456789",
             renderer: .raster,
             formatVersion: 1,
-            width: 212,
-            height: 520,
+            width: 192,
+            height: 490,
             startedAt: "20260830T101010Z"
         )
         let event = try RenderRunEvent(sequence: 1, name: "transfer-complete", milliseconds: 70)

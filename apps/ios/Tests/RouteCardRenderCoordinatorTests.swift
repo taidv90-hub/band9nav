@@ -10,7 +10,7 @@ final class RouteCardRenderCoordinatorTests: XCTestCase {
         let session = WindowedRouteCardSession(deferResults: true)
         let coordinator = RouteCardRenderCoordinator(session: session, resultTimeout: .milliseconds(60))
         await session.setReceiver { envelope in coordinator.consume(envelope) }
-        let asset = try RenderAsset(kind: .raster, formatVersion: 1, width: 212, height: 520,
+        let asset = try RenderAsset(kind: .raster, formatVersion: 1, width: 192, height: 490,
             data: Data(repeating: 0x5A, count: 64), primitives: 0)
         await coordinator.start(asset: asset)
         XCTAssertEqual(coordinator.failureCode, "ASSET_RESULT_TIMEOUT")
@@ -34,7 +34,7 @@ final class RouteCardRenderCoordinatorTests: XCTestCase {
         let session = WindowedRouteCardSession(deferResults: true)
         let coordinator = RouteCardRenderCoordinator(session: session)
         await session.setReceiver { envelope in coordinator.consume(envelope) }
-        let asset = try RenderAsset(kind: .raster, formatVersion: 1, width: 212, height: 520,
+        let asset = try RenderAsset(kind: .raster, formatVersion: 1, width: 192, height: 490,
                                    data: Data(repeating: 0x5A, count: 64), primitives: 0)
         var scenes = Set<String>()
         for _ in 0..<3 {
@@ -73,7 +73,7 @@ final class RouteCardRenderCoordinatorTests: XCTestCase {
         let session = DiagnosticRouteCardSession(requested: requested)
         let coordinator = RouteCardRenderCoordinator(session: session)
         await session.setReceiver { envelope in coordinator.consume(envelope) }
-        let asset = try RenderAsset(kind: .raster, formatVersion: 1, width: 212, height: 520,
+        let asset = try RenderAsset(kind: .raster, formatVersion: 1, width: 192, height: 490,
                                     data: Data(repeating: 0x5A, count: 64), primitives: 0)
 
         await coordinator.start(asset: asset)
@@ -100,7 +100,7 @@ final class RouteCardRenderCoordinatorTests: XCTestCase {
         let requested = expectation(description: "diagnostic request without automatic reply")
         let session = DiagnosticRouteCardSession(requested: requested, responds: false)
         let coordinator = RouteCardRenderCoordinator(session: session)
-        let asset = try RenderAsset(kind: .raster, formatVersion: 1, width: 212, height: 520,
+        let asset = try RenderAsset(kind: .raster, formatVersion: 1, width: 192, height: 490,
                                     data: Data(repeating: 0x5A, count: 64), primitives: 0)
         await coordinator.start(asset: asset)
         await fulfillment(of: [requested], timeout: 2)
@@ -224,7 +224,7 @@ final class RouteCardRenderCoordinatorTests: XCTestCase {
             let coordinator = RouteCardRenderCoordinator(session: session, transferWindow: window)
             await session.setReceiver { envelope in coordinator.consume(envelope) }
             let asset = try RenderAsset(kind: .raster, formatVersion: RenderProtocol.formatVersion,
-                width: 212, height: 520, data: Data(repeating: 0x5a, count: 7416), primitives: 0)
+                width: 192, height: 490, data: Data(repeating: 0x5a, count: 7416), primitives: 0)
             let started = Date()
             await coordinator.start(asset: asset)
             durations.append(Date().timeIntervalSince(started))
@@ -255,8 +255,8 @@ final class RouteCardRenderCoordinatorTests: XCTestCase {
         )
         let preview = try RenderNavigationPreview(
             maneuver: .right, distanceMeters: 88, street: "Chu Huy Man",
-            x: 106, y: 374, headingBucket: 2,
-            destinationMode: .visible, destinationX: 106, destinationY: 120
+            x: 96, y: 353, headingBucket: 2,
+            destinationMode: .visible, destinationX: 96, destinationY: 120
         )
 
         await coordinator.start(asset: asset, preview: preview)

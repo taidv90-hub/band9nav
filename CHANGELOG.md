@@ -1,5 +1,16 @@
 # Changelog
 
+## Band 9 fork: iOS 0.6.0 / RPK 0.7.0 - 2026-12-19
+
+Changes made in this fork of blueband-map; not part of the upstream project and not yet accepted on hardware.
+
+- Target the Xiaomi Smart Band 9 panel: the render viewport is 192x490 instead of 212x520 on both sides (`RenderProtocol`, RPK limits and page layout, `designWidth` 192). The fixed marker moves to (96, 353), the corridor shows 8 cells at the origin, and the production mask is `BandDisplaySafeMask.smartBand9Estimate`, a geometric estimate that still needs calibration on a real Band 9. The Band 10 mask stays available and tested.
+- Add destination search over Vietmap Autocomplete v4 and Place v4 (`VietmapPlaceClient`, `PlaceSearchView`): debounced suggestions, optional GPS bias, and one Place lookup for the picked result. Coordinates can still be typed in the configuration sheet.
+- Import the AuthKey from the Mi Fitness folder picked in Files (`MiFitnessKeyReader`, adapted from Freeband, MIT).
+- Add the `Band 9 IPA` workflow that builds the unsigned IPA without the simulator suite.
+- Bump iOS to `0.6.0 (46)` and RPK to `0.7.0 (40)`; the pair must be installed together because the viewport is part of the render contract. Xiaomi wire bytes are unchanged.
+- Verified so far: RPK tests on the build host. The Swift changes have not been compiled or run yet, and nothing has been tried on a Band 9.
+
 ## iOS 0.5.29 / RPK 0.6.24 - 2026-10-15
 
 - Remove the Band's per-send callback bookkeeping (ADR 0023, added in RPK 0.6.22). Both hardware runs of 0.5.28/0.6.23 froze during the first full-frame transfer, while 0.6.21 without it completed; the full-frame path now matches 0.6.21 again.

@@ -30,15 +30,15 @@ public struct CorridorViewport: Equatable, Sendable {
 
     public var visibleCells: [CorridorCell] {
         let side = Double(Self.cellSize)
-        let left = Int(floor(Double(-x) / side)), right = Int(ceil(Double(212 - x) / side))
-        let top = Int(floor(Double(-y) / side)), bottom = Int(ceil(Double(520 - y) / side))
+        let left = Int(floor(Double(-x) / side)), right = Int(ceil(Double(192 - x) / side))
+        let top = Int(floor(Double(-y) / side)), bottom = Int(ceil(Double(490 - y) / side))
         return (top..<bottom).flatMap { row in (left..<right).map { CorridorCell(column: $0, row: row) } }
     }
 
     /// The route lookahead is expressed in the epoch's original camera plane.
     /// Fetch the current viewport first, then at most one cell's movement ahead.
     public func prioritizedCells(toward point: ScreenPoint) -> [CorridorCell] {
-        let dx = Double(point.x) - Double(106 - x), dy = Double(point.y) - Double(374 - y)
+        let dx = Double(point.x) - Double(96 - x), dy = Double(point.y) - Double(353 - y)
         let distance = hypot(dx, dy)
         let visible = visibleCells
         guard distance.isFinite, distance >= 1 else { return visible }

@@ -4,11 +4,11 @@ import test from "node:test"
 // Load dynamically so a missing implementation is reported by this behavioral test.
 test("corridor coverage handles negative offsets, pins visible cells and bounds decode demand", async () => {
   const { default: corridor } = await import("./helpers/corridor.mjs")
-  assert.deepEqual(corridor.cells(0, 0), ["0:0", "1:0", "0:1", "1:1", "0:2", "1:2", "0:3", "1:3", "0:4", "1:4"])
+  assert.deepEqual(corridor.cells(0, 0), ["0:0", "1:0", "0:1", "1:1", "0:2", "1:2", "0:3", "1:3"])
   const cells = corridor.cells(1, 1)
-  assert.equal(cells.length, 18)
+  assert.equal(cells.length, 15)
   assert.equal(cells[0], "-1:-1")
-  assert.equal(cells.at(-1), "1:4")
+  assert.equal(cells.at(-1), "1:3")
   assert.deepEqual(corridor.cells(NaN, 0), [])
   assert.deepEqual(corridor.cells(32769, 0), [])
   for (const x of [-32768, 32768]) for (const y of [-32768, 32768]) {
@@ -76,7 +76,7 @@ test("route-progress cell replacement keeps the decoded old pixels until new pix
   assert.equal(state.images().find(image => image.key === "0:0").uri, "new-0:0")
   assert.deepEqual(state.takeRetired().map(file => file.uri), ["old-0:0"])
   assert.equal(state.position.seq, 1, "content replacement is not a fake GPS update")
-  assert.equal(state.count, 10)
+  assert.equal(state.count, 8)
   assert.equal(state.decoded("0:0", "old-0:0"), false)
 })
 
@@ -86,20 +86,20 @@ test("a resident image completes once and cached pixels must decode again after 
   for (const key of corridor.cells(0, 0)) state.store(key, `file-${key}`, 10)
   state.request(1, 0, 0)
   for (const item of state.images()) assert.equal(state.decoded(item.key, item.uri), true)
-  assert.equal(state.decoded("0:4", "file-0:4"), false, "a repeated native callback is not a new decode")
+  assert.equal(state.decoded("0:3", "file-0:3"), false, "a repeated native callback is not a new decode")
 
   const moved = state.request(2, 0, 128)
   for (const key of moved.missing) state.store(key, `file-${key}`, 10)
   for (const item of state.images()) state.decoded(item.key, item.uri)
   assert.equal(state.position.seq, 2)
-  assert.equal(state.images().some(item => item.key === "0:4"), false)
-  assert.equal(state.decoded("0:4", "file-0:4"), false, "an unmounted file cannot complete")
+  assert.equal(state.images().some(item => item.key === "0:3"), false)
+  assert.equal(state.decoded("0:3", "file-0:3"), false, "an unmounted file cannot complete")
 
   assert.deepEqual(state.request(3, 0, 0).missing, [])
   assert.equal(state.position.seq, 2, "cached files must await their new native mount")
-  assert.equal(state.decoded("0:4", "file-0:4"), true)
-  assert.equal(state.decoded("0:4", "file-0:4"), false)
-  assert.equal(state.decoded("1:4", "file-1:4"), true)
+  assert.equal(state.decoded("0:3", "file-0:3"), true)
+  assert.equal(state.decoded("0:3", "file-0:3"), false)
+  assert.equal(state.decoded("1:3", "file-1:3"), true)
   assert.equal(state.position.seq, 3)
 })
 
@@ -115,7 +115,7 @@ test("long curved corridor replay keeps full coverage and bounded files across c
     }
     for (const item of state.images()) state.decoded(item.key, item.uri)
     assert.equal(state.position.seq, seq)
-    const underCursor = `${Math.floor((106 - x) / 128)}:${Math.floor((374 - y) / 128)}`
+    const underCursor = `${Math.floor((96 - x) / 128)}:${Math.floor((353 - y) / 128)}`
     assert.equal(state.store(underCursor, `progress-${seq}`, 100, `route-${seq}`).ok, true)
     assert.ok(state.images().length <= 24)
     for (const item of state.images()) state.decoded(item.key, item.uri)

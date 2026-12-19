@@ -60,33 +60,33 @@ final class SnapshotMapPolicyTests: XCTestCase {
     }
 
     func testLiveRefreshRunsEverySecondForMovementViewportAndManeuverChanges() {
-        let safe = ScreenRect(x: 36, y: 144, width: 140, height: 320)
+        let safe = ScreenRect(x: 36, y: 150, width: 120, height: 284)
         XCTAssertEqual(SnapshotRefreshPolicy.defaultSafeViewport, safe)
         XCTAssertEqual(SnapshotRefreshPolicy.minimumRefreshSeconds, 1)
         XCTAssertEqual(SnapshotRefreshPolicy.movementMeters, 1)
         XCTAssertFalse(SnapshotRefreshPolicy.shouldRefresh(SnapshotRefreshContext(
-            marker: ScreenPoint(x: 106, y: 374), safeViewport: safe,
+            marker: ScreenPoint(x: 96, y: 353), safeViewport: safe,
             distanceFromAnchorMeters: 0.9, secondsSinceLastRefresh: 30
         )))
         XCTAssertFalse(SnapshotRefreshPolicy.shouldRefresh(SnapshotRefreshContext(
-            marker: ScreenPoint(x: 10, y: 374), safeViewport: safe,
+            marker: ScreenPoint(x: 10, y: 353), safeViewport: safe,
             distanceFromAnchorMeters: 1, secondsSinceLastRefresh: 0.9
         )))
         XCTAssertTrue(SnapshotRefreshPolicy.shouldRefresh(SnapshotRefreshContext(
-            marker: ScreenPoint(x: 10, y: 374), safeViewport: safe,
+            marker: ScreenPoint(x: 10, y: 353), safeViewport: safe,
             distanceFromAnchorMeters: 0, secondsSinceLastRefresh: 1
         )))
         XCTAssertTrue(SnapshotRefreshPolicy.shouldRefresh(SnapshotRefreshContext(
-            marker: ScreenPoint(x: 106, y: 374), safeViewport: safe,
+            marker: ScreenPoint(x: 96, y: 353), safeViewport: safe,
             distanceFromAnchorMeters: 1, secondsSinceLastRefresh: 1
         )))
         XCTAssertTrue(SnapshotRefreshPolicy.shouldRefresh(SnapshotRefreshContext(
-            marker: ScreenPoint(x: 106, y: 374), safeViewport: safe,
+            marker: ScreenPoint(x: 96, y: 353), safeViewport: safe,
             distanceFromAnchorMeters: 0, secondsSinceLastRefresh: 1,
             nextManeuverVisible: false
         )))
         XCTAssertTrue(SnapshotRefreshPolicy.shouldRefresh(SnapshotRefreshContext(
-            marker: ScreenPoint(x: 106, y: 374), safeViewport: safe,
+            marker: ScreenPoint(x: 96, y: 353), safeViewport: safe,
             distanceFromAnchorMeters: 0, secondsSinceLastRefresh: 0,
             rerouteSucceeded: true
         )))

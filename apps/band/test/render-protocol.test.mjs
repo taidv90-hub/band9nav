@@ -9,8 +9,8 @@ function prepare(overrides = {}) {
     renderer: "raster",
     format: "image/png",
     formatVersion: 1,
-    width: 212,
-    height: 520,
+    width: 192,
+    height: 490,
     bytes: 128,
     sha256: "a".repeat(64),
     primitives: 0,
@@ -19,8 +19,8 @@ function prepare(overrides = {}) {
 }
 
 test("prepare validator exposes every stable bounded rejection", () => {
-  assert.equal(LIMITS.width, 212)
-  assert.equal(LIMITS.height, 520)
+  assert.equal(LIMITS.width, 192)
+  assert.equal(LIMITS.height, 490)
   assert.equal(LIMITS.payloadBytes, 8192)
   const cases = [
     [{ renderer: "canvas" }, "unsupportedRenderer"],
@@ -28,7 +28,7 @@ test("prepare validator exposes every stable bounded rejection", () => {
     [{}, "busy"],
     [{ bytes: LIMITS.payloadBytes + 1 }, "payloadTooLarge"],
     [{ primitives: LIMITS.maximumPrimitives + 1 }, "tooManyPrimitives"],
-    [{ width: 211 }, "invalidDimensions"],
+    [{ width: 212 }, "invalidDimensions"],
     [{}, "insufficientStorage"]
   ]
   for (const [overrides, expected] of cases) {
@@ -57,17 +57,17 @@ test("prepare accepts PNG and JPEG raster bytes but rejects unknown image format
 test("prepare admits a bounded navigation preview", () => {
   const preview = {
     maneuver: "right", distanceM: 88, street: "Chu Huy Man",
-    x: 106, y: 374, heading: 3,
-    destinationMode: "edge", destinationX: 200, destinationY: 260
+    x: 96, y: 353, heading: 3,
+    destinationMode: "edge", destinationX: 180, destinationY: 245
   }
   const result = validatePrepare(prepare({ preview }))
   assert.equal(result.ok, true)
   assert.deepEqual(result.prepared.preview, preview)
   assert.equal(validatePrepare(prepare({ preview: {
-    ...preview, destinationX: 200, destinationY: 260
+    ...preview, destinationX: 180, destinationY: 245
   } })).ok, true)
   assert.equal(validatePrepare(prepare({ preview: {
-    ...preview, destinationMode: "visible", destinationX: 200, destinationY: 260
+    ...preview, destinationMode: "visible", destinationX: 180, destinationY: 245
   } })).ok, false)
 
   for (const invalid of [

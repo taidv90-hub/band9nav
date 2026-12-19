@@ -54,13 +54,13 @@ final class RouteCardSceneTests: XCTestCase {
 
         let scene = try RouteCardBuilder.build(route: route, progressIndex: 1, sideRoads: [far, nearby])
 
-        XCTAssertEqual(scene.width, 212)
-        XCTAssertEqual(scene.height, 520)
+        XCTAssertEqual(scene.width, 192)
+        XCTAssertEqual(scene.height, 490)
         XCTAssertEqual(scene.maneuver, .right)
         XCTAssertEqual(scene.streetName, "Next Road")
         XCTAssertEqual(scene.sideRoads.count, 1)
-        XCTAssertEqual(scene.marker, ScreenPoint(x: 106, y: 320))
-        XCTAssertTrue(scene.upcomingRoute.flatMap(\.points).allSatisfy { (0..<212).contains($0.x) && (0..<520).contains($0.y) })
+        XCTAssertEqual(scene.marker, ScreenPoint(x: 96, y: 320))
+        XCTAssertTrue(scene.upcomingRoute.flatMap(\.points).allSatisfy { (0..<192).contains($0.x) && (0..<490).contains($0.y) })
         XCTAssertLessThan(scene.upcomingRoute.last!.points.last!.y, scene.marker.y)
     }
 
@@ -121,7 +121,7 @@ final class RouteCardSceneTests: XCTestCase {
         let road = try XCTUnwrap(scene.sideRoads.first)
         XCTAssertEqual(scene.sideRoads.count, 1)
         XCTAssertEqual(road.points.first?.x, 0)
-        XCTAssertEqual(road.points.last?.x, 211)
+        XCTAssertEqual(road.points.last?.x, 191)
         XCTAssertEqual(road.points.first?.y, road.points.last?.y)
     }
 
@@ -151,7 +151,7 @@ final class RouteCardSceneTests: XCTestCase {
             anchorProgressIndex: 0,
             location: GeoPoint(latitude: 10.001, longitude: 106)
         ))
-        XCTAssertEqual(marker.x, 106)
+        XCTAssertEqual(marker.x, 96)
         XCTAssertLessThan(marker.y, 320)
         XCTAssertGreaterThan(marker.y, 200)
         XCTAssertNil(RouteCardBuilder.marker(

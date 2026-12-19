@@ -5,7 +5,7 @@ import BlueBandMapCore
 
 enum BlueBandProduct {
     static let displayName = "BlueBandMap"
-    static let version = "0.5.29"
+    static let version = "0.6.0"
     static let bundleIdentifier = "dev.lordierclaw.bluebandmap"
     static let rpkPackage = "dev.lordierclaw.bluebandmap.band"
 }
@@ -35,6 +35,7 @@ struct BlueBandMapApp: App {
             central: central,
             session: session,
             routeClient: VietmapRouteClient(transport: vietmapTransport),
+            placeClient: VietmapPlaceClient(transport: vietmapTransport),
             snapshotRenderer: VietmapSnapshotRenderer(),
             locationClient: ForegroundLocationClient(),
             routeCardSession: BandSessionRouteCardSender(session: session)

@@ -1,9 +1,11 @@
 import Foundation
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ConfigView: View {
     @ObservedObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @State private var isMiFitnessPickerPresented = false
 
     var body: some View {
         NavigationStack {
@@ -21,6 +23,15 @@ struct ConfigView: View {
             }
             .navigationTitle("Cấu hình")
             .navigationBarTitleDisplayMode(.inline)
+            .fileImporter(
+                isPresented: $isMiFitnessPickerPresented,
+                allowedContentTypes: [.folder],
+                allowsMultipleSelection: false
+            ) { result in
+                if case .success(let urls) = result, let url = urls.first {
+                    model.importMiFitnessKeys(from: url)
+                }
+            }
         }
     }
 
@@ -37,6 +48,15 @@ struct ConfigView: View {
                     .disabled(!model.hasSavedKey)
             }
             if model.hasSavedKey { savedLabel }
+            Button("Nhập từ thư mục Mi Fitness") { isMiFitnessPickerPresented = true }
+            ForEach(model.importedKeyCandidates) { candidate in
+                Button(candidate.label) { model.useImportedKey(candidate) }
+            }
+            if let message = model.keyImportMessage {
+                Text(message).font(.caption).foregroundStyle(.secondary)
+            }
+            Text("Ghép band trong Mi Fitness trước, rồi chọn: Tệp → Trên iPhone → Mi Fitness. Khóa chỉ lưu trong Keychain của máy này.")
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -96,7 +116,10 @@ struct ConfigView: View {
             TextField("Longitude", text: $model.destinationLongitudeInput)
                 .keyboardType(.numbersAndPunctuation)
             Button("Lưu điểm đến") { model.saveDestination() }
-            Text("Nhập tọa độ thật; bản này chưa có tìm kiếm địa điểm.")
+            if let label = model.destinationLabel {
+                LabeledContent("Hiện tại", value: label)
+            }
+            Text("Tìm theo tên bằng nút “Tìm địa điểm” ở màn hình chính; ở đây chỉ để nhập tọa độ trực tiếp khi cần.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

@@ -40,8 +40,9 @@ public enum RenderProtocol {
     public static let resultTopic = "render.result"
 
     public static let formatVersion = 1
-    public static let viewportWidth = 212
-    public static let viewportHeight = 520
+    // Band 9 fork: Xiaomi Smart Band 9 panel (upstream targets the 212x520 Band 10).
+    public static let viewportWidth = 192
+    public static let viewportHeight = 490
     public static let maximumPayloadBytes = 8_192
     public static let maximumPrimitives = 0
     public static let maximumIdentifierBytes = 24
@@ -125,7 +126,7 @@ public struct RenderNavigationPreview: Equatable, Codable, Sendable {
         roundaboutDirection: NavigationManeuver? = nil
     ) throws {
         guard distanceMeters >= 0 else { throw Error.invalidDistance }
-        guard BandDisplaySafeMask.smartBand10PhotoEstimate.contains(
+        guard BandDisplaySafeMask.current.contains(
             center: ScreenPoint(x: x, y: y),
             resourceWidth: 30,
             resourceHeight: 38
@@ -136,7 +137,7 @@ public struct RenderNavigationPreview: Equatable, Codable, Sendable {
         } else {
             let width = destinationMode == .visible ? 28 : 24
             let height = destinationMode == .visible ? 34 : 24
-            let baseMask = BandDisplaySafeMask.smartBand10PhotoEstimate
+            let baseMask = BandDisplaySafeMask.current
             let mask = destinationMode == .edge ? baseMask.destinationEdge : baseMask
             guard mask.contains(
                 center: ScreenPoint(x: destinationX, y: destinationY),

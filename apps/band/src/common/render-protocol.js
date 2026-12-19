@@ -1,8 +1,8 @@
 const LIMITS = Object.freeze({
   envelopeBytes: 1024,
   payloadBytes: 8192,
-  width: 212,
-  height: 520,
+  width: 192,
+  height: 490,
   maximumPrimitives: 0,
   formatVersion: 1,
   maximumIdentifierBytes: 24
@@ -51,9 +51,9 @@ function reject(code) {
 }
 
 function safePixel(x, y, inset = 12) {
-  if (x < inset || x > 212 - inset || y < inset || y > 520 - inset) return false
-  if (y < 106) return Math.hypot(x - 106, y - 106) <= 94
-  if (y > 413) return Math.hypot(x - 106, y - 413) <= 94
+  if (x < inset || x > 192 - inset || y < inset || y > 490 - inset) return false
+  if (y < 96) return Math.hypot(x - 96, y - 96) <= 84
+  if (y > 393) return Math.hypot(x - 96, y - 393) <= 84
   return true
 }
 
